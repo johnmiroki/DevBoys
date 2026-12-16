@@ -1,0 +1,14 @@
+{
+ "AccessibleName": "Farveblindhedssimuleringsværktøj",
+ "Description": "Simuler farveblindhed på et billede/skærmbillede",
+ "DeuteranopiaSimulation": "Simulering af Deuteranopi",
+ "InputOptionDescription": "Billedfilens sti",
+ "LongDisplayTitle": "Farveblindhedssimulering",
+ "OriginalPicture": "Original",
+ "OutputDirectoryOptionDescription": "Katalog, hvor resultatet skal gemmes. Som standard bruges inputfilens mappe",
+ "ProtanopiaSimulation": "Simulering af Protanopi",
+ "SearchKeywords": "Tritanopi, Protanopi, Deuteranopi, Dalton, Daltonisme, Daltonist",
+ "ShortDisplayTitle": "Farveblindhedssimulering",
+ "SilentOptionDescription": "Skjuler forløbet af hashingsoperationerne",
+ "TritanopiaSimulation": "Simulering af Protanopi"
+}

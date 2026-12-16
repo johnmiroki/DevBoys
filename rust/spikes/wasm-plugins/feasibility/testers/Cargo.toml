@@ -1,0 +1,8 @@
+[package]
+name = "feasibility-testers"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+tools-testers = { path = "../../../../crates/tools-testers" }

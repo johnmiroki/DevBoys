@@ -1,0 +1,14 @@
+{
+ "AccessibleName": "Color Blindness Simulator tool",
+ "Description": "模擬色盲人士看到圖片或擷圖的狀況",
+ "DeuteranopiaSimulation": "綠色色盲模擬",
+ "InputOptionDescription": "圖片檔案路徑",
+ "LongDisplayTitle": "色盲模擬工具",
+ "OriginalPicture": "原始",
+ "OutputDirectoryOptionDescription": "Directory where the result should be persisted. By default, use input file's directory",
+ "ProtanopiaSimulation": "紅色色盲模擬",
+ "SearchKeywords": "Tritanopia Protanopia Deuteranopia Dalton Daltonism Daltonist",
+ "ShortDisplayTitle": "色盲模擬工具",
+ "SilentOptionDescription": "Hides the progress of the hashing operation",
+ "TritanopiaSimulation": "藍色色盲模擬"
+}

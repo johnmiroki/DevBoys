@@ -1,0 +1,14 @@
+{
+ "AccessibleName": "Farbenblindheits-Simulator",
+ "Description": "Farbenblindheit auf einem Bild oder Bildschirmfoto simulieren",
+ "DeuteranopiaSimulation": "Deuteranopie-Simulation",
+ "InputOptionDescription": "Pfad der zu behandelnden Bilddatei",
+ "LongDisplayTitle": "Farbenblindheits-Simulator",
+ "OriginalPicture": "Original",
+ "OutputDirectoryOptionDescription": "Verzeichnis, in dem das Ergebnis gespeichert werden soll. Standardmäßig wird das Verzeichnis der Eingabedatei verwendet",
+ "ProtanopiaSimulation": "Protanopie-Simulation",
+ "SearchKeywords": "Tritanopie Protanopie Deuteranopie Dalton Daltonismus Daltonist",
+ "ShortDisplayTitle": "Farbenblindheits-Simulator",
+ "SilentOptionDescription": "Verbirgt den Fortschritt des Hashing-Vorgangs",
+ "TritanopiaSimulation": "Tritanopie-Simulation"
+}

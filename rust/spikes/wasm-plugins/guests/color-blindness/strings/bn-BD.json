@@ -1,0 +1,14 @@
+{
+ "AccessibleName": "Color Blindness Simulator tool",
+ "Description": "Simulate color blindness on a picture or screenshot",
+ "DeuteranopiaSimulation": "Deuteranopia simulation",
+ "InputOptionDescription": "Image file path to treat",
+ "LongDisplayTitle": "Color Blindness Simulator",
+ "OriginalPicture": "Original",
+ "OutputDirectoryOptionDescription": "Directory where the result should be persisted. By default, use input file's directory",
+ "ProtanopiaSimulation": "Protanopia simulation",
+ "SearchKeywords": "Tritanopia Protanopia Deuteranopia Dalton Daltonism Daltonist",
+ "ShortDisplayTitle": "Color Blindness Simulator",
+ "SilentOptionDescription": "Hides the progress of the hashing operation",
+ "TritanopiaSimulation": "Tritanopia simulation"
+}

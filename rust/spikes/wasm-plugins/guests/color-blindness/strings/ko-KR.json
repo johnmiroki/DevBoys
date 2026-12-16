@@ -1,0 +1,14 @@
+{
+ "AccessibleName": "색맹 시뮬레이터",
+ "Description": "사진 또는 스크린샷에서 색맹 시뮬레이션하기",
+ "DeuteranopiaSimulation": "녹색약 시뮬레이션",
+ "InputOptionDescription": "처리할 이미지 파일 경로",
+ "LongDisplayTitle": "색맹 시뮬레이터",
+ "OriginalPicture": "원본",
+ "OutputDirectoryOptionDescription": "결과를 유지해야 하는 디렉터리입니다. 기본적으로 입력 파일의 디렉터리를 사용합니다.",
+ "ProtanopiaSimulation": "적색약 시뮬레이션",
+ "SearchKeywords": "삼색맹 백색맹 중수맹맹 달튼 달토니즘 달토니스트",
+ "ShortDisplayTitle": "색맹 시뮬레이터",
+ "SilentOptionDescription": "해싱작업 진행상황 숨김",
+ "TritanopiaSimulation": "청색약 시뮬레이션"
+}

@@ -1,0 +1,14 @@
+{
+ "AccessibleName": "色覚異常シミュレーターツール",
+ "Description": "画像またはスクリーンショットの色覚異常をシミュレーションする",
+ "DeuteranopiaSimulation": "Deuteranopia (2 型 2 色覚, 緑色盲) シミュレーション",
+ "InputOptionDescription": "処理する画像ファイルのパス",
+ "LongDisplayTitle": "色覚異常シミュレーター",
+ "OriginalPicture": "オリジナル",
+ "OutputDirectoryOptionDescription": "結果を保持するフォルダ。デフォルトでは、入力ファイルのディレクトリを使用します",
+ "ProtanopiaSimulation": "Protanopia (1 型 2 色覚, 赤色盲) シミュレーション",
+ "SearchKeywords": "Tritanopia Protanopia Deuteranopia Dalton Daltonism Daltonist 色弱 色盲 色覚異常",
+ "ShortDisplayTitle": "色覚異常シミュレーター",
+ "SilentOptionDescription": "処理中の出力を抑制する",
+ "TritanopiaSimulation": "Tritanopia (3 型 2 色覚, 青色盲)"
+}

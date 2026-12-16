@@ -1,0 +1,8 @@
+[package]
+name = "feasibility-encoders-decoders"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+tools-encoders-decoders = { path = "../../../../crates/tools-encoders-decoders" }

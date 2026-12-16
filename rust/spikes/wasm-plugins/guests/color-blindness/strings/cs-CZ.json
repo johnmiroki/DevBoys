@@ -1,0 +1,14 @@
+{
+ "AccessibleName": "Nástroj pro simulaci barvosleposti",
+ "Description": "Simulace barvosleposti na obrázku nebo snímku obrazovky",
+ "DeuteranopiaSimulation": "Simulace Deuteranopie",
+ "InputOptionDescription": "Cesta k souboru obrázku k úpravě",
+ "LongDisplayTitle": "Simulátor barvosleposti",
+ "OriginalPicture": "Originál",
+ "OutputDirectoryOptionDescription": "Adresář, ve kterém by měl být výsledek uchován. Ve výchozím nastavení použijte adresář vstupního souboru",
+ "ProtanopiaSimulation": "Simulace Protanopie",
+ "SearchKeywords": "Tritanopie Protanopie Deuteranopie Dalton Daltonismus Daltonista",
+ "ShortDisplayTitle": "Simulátor barvosleposti",
+ "SilentOptionDescription": "Skryje průběh hashovací operace",
+ "TritanopiaSimulation": "Simulace Tritanopie"
+}

@@ -1,0 +1,15 @@
+[package]
+name = "tools-testers"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+devtoys-api.workspace = true
+anyhow.workspace = true
+clap.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tools-formatters.workspace = true
+fancy-regex = "0.21"
+libxml = "0.3"

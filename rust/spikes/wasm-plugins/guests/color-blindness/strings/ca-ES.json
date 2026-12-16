@@ -1,0 +1,14 @@
+{
+ "AccessibleName": "Eina de simulació de ceguesa de color",
+ "Description": "Simula la ceguesa de color en una imatge o captura de pantalla",
+ "DeuteranopiaSimulation": "Simulació de deuteranopia",
+ "InputOptionDescription": "Ruta de la imatge a tractar",
+ "LongDisplayTitle": "Simulador de ceguesa de color",
+ "OriginalPicture": "Original",
+ "OutputDirectoryOptionDescription": "Carpeta on es desarà el resultat. Per defecte, es desa a la carpeta del fitxer d'entrada",
+ "ProtanopiaSimulation": "Simulació de protanopia",
+ "SearchKeywords": "Tritanopia Protanopia Deuteranopia Daltonisme",
+ "ShortDisplayTitle": "Simulador de ceguesa de color",
+ "SilentOptionDescription": "Amaga el progrés de la generació del hash",
+ "TritanopiaSimulation": "Simulació de tritanopia"
+}

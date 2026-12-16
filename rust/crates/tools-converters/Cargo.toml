@@ -1,0 +1,18 @@
+[package]
+name = "tools-converters"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+devtoys-api.workspace = true
+anyhow.workspace = true
+clap.workspace = true
+serde.workspace = true
+serde_json = { workspace = true, features = ["raw_value"] }
+chrono = "0.4"
+chrono-tz = "0.10"
+iana-time-zone = "0.1"
+windows-timezones = { version = "0.5", features = ["chrono-tz"] }
+croner = "5"
+yaml-rust2 = "0.13"

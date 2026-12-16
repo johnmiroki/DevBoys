@@ -1,0 +1,16 @@
+[package]
+name = "tools-formatters"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+devtoys-api.workspace = true
+anyhow.workspace = true
+clap.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+fancy-regex = "0.21"
+icu_collator = "2.1"
+quick-xml = "0.42"
+regex = "1"

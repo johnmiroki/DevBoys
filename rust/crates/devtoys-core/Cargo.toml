@@ -1,0 +1,20 @@
+[package]
+name = "devtoys-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+devtoys-api.workspace = true
+tools-converters.workspace = true
+tools-encoders-decoders.workspace = true
+tools-formatters.workspace = true
+tools-generators.workspace = true
+tools-graphic.workspace = true
+tools-testers.workspace = true
+tools-text.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+chrono = "0.4"
+quick-xml = "0.38"
+serde_yaml = "0.9"

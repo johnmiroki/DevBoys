@@ -1,0 +1,14 @@
+{
+ "AccessibleName": "色盲模拟工具",
+ "Description": "在图片或屏幕截图上模拟色盲效果",
+ "DeuteranopiaSimulation": "绿色盲模拟",
+ "InputOptionDescription": "要处理的图像文件路径",
+ "LongDisplayTitle": "色盲模拟器",
+ "OriginalPicture": "原图",
+ "OutputDirectoryOptionDescription": "色盲效果图保存目录。默认与用户输入文件同目录。",
+ "ProtanopiaSimulation": "红色盲模拟",
+ "SearchKeywords": "黄蓝色盲 红色盲 绿色盲 色盲",
+ "ShortDisplayTitle": "色盲模拟器",
+ "SilentOptionDescription": "隐藏色盲模拟的处理进度",
+ "TritanopiaSimulation": "黄蓝色盲模拟"
+}

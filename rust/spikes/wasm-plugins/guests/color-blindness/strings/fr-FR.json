@@ -1,0 +1,14 @@
+{
+ "AccessibleName": "Outil de simulation de cécité de couleur",
+ "Description": "Simuler la cécité des couleurs sur une image ou une capture d'écran",
+ "DeuteranopiaSimulation": "Simulation de Deutéranopie",
+ "InputOptionDescription": "Chemin du fichier image à traiter",
+ "LongDisplayTitle": "Simulateur de cécité de couleur",
+ "OriginalPicture": "Originale",
+ "OutputDirectoryOptionDescription": "Répertoire où le résultat doit être maintenu. Par défaut, utilisez le répertoire des fichiers d'entrée",
+ "ProtanopiaSimulation": "Simulation de la Protanopie",
+ "SearchKeywords": "Tritanopie Protanopie Deutéronome Daltoniste Daltoniste",
+ "ShortDisplayTitle": "Simulateur de cécité de couleur",
+ "SilentOptionDescription": "Masque la progression de l'opération de hachage",
+ "TritanopiaSimulation": "Simulation de la Tritanopie"
+}

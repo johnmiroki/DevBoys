@@ -1,0 +1,25 @@
+[package]
+name = "plugin-host"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["string"] }
+serde.workspace = true
+serde_json.workspace = true
+wasmtime = { version = "51", default-features = false, features = ["anyhow", "component-model", "cranelift", "runtime", "cache", "parallel-compilation", "std"] }
+wasmtime-wasi = "51"
+
+[dev-dependencies]
+base64.workspace = true
+image.workspace = true
+devtoys-api = { path = "../../../crates/devtoys-api" }
+tools-encoders-decoders = { path = "../../../crates/tools-encoders-decoders" }
+tools-graphic = { path = "../../../crates/tools-graphic" }
+tools-converters = { path = "../../../crates/tools-converters" }
+tools-formatters = { path = "../../../crates/tools-formatters" }
+tools-generators = { path = "../../../crates/tools-generators" }
+tools-testers = { path = "../../../crates/tools-testers" }
+tools-text = { path = "../../../crates/tools-text" }

@@ -1,0 +1,40 @@
+[workspace]
+resolver = "3"
+exclude = ["spikes"]
+members = [
+    "crates/devtoys-api",
+    "crates/devtoys-core",
+    "crates/devtoys-cli",
+    "crates/devtoys-dev-server",
+    "crates/tools-converters",
+    "crates/tools-encoders-decoders",
+    "crates/tools-formatters",
+    "crates/tools-generators",
+    "crates/tools-graphic",
+    "crates/tools-testers",
+    "crates/tools-text",
+    "app/src-tauri",
+]
+
+[workspace.package]
+version = "2.0.0"
+edition = "2024"
+license = "MIT"
+
+[workspace.dependencies]
+devtoys-api = { path = "crates/devtoys-api" }
+devtoys-core = { path = "crates/devtoys-core" }
+tools-converters = { path = "crates/tools-converters" }
+tools-encoders-decoders = { path = "crates/tools-encoders-decoders" }
+tools-formatters = { path = "crates/tools-formatters" }
+tools-generators = { path = "crates/tools-generators" }
+tools-graphic = { path = "crates/tools-graphic" }
+tools-testers = { path = "crates/tools-testers" }
+tools-text = { path = "crates/tools-text" }
+
+anyhow = "1"
+base64 = "0.22"
+clap = { version = "4", features = ["derive"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+thiserror = "2"
