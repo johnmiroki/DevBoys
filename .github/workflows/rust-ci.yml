@@ -2,9 +2,15 @@ name: Rust CI
 
 on:
   push:
+    branches: [main]
     paths: ['rust/**', '.github/workflows/rust-ci.yml']
   pull_request:
     paths: ['rust/**', '.github/workflows/rust-ci.yml']
+
+# A newer commit in a pull request replaces the run of the older one.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -28,9 +34,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libxml2-dev
 
+      # "core" leaves out the default iconv feature, which would link GNU libiconv (LGPL) into the app.
       - name: Install libxml2 (Windows)
         if: runner.os == 'Windows'
-        run: vcpkg install libxml2:x64-windows-static-md && echo "VCPKG_ROOT=$env:VCPKG_INSTALLATION_ROOT" >> $env:GITHUB_ENV
+        run: vcpkg install "libxml2[core]:x64-windows-static-md" && echo "VCPKG_ROOT=$env:VCPKG_INSTALLATION_ROOT" >> $env:GITHUB_ENV
         shell: pwsh
 
       - uses: dtolnay/rust-toolchain@stable

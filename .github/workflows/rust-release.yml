@@ -20,12 +20,16 @@ jobs:
         include:
           - os: macos-latest
             target: aarch64-apple-darwin
+            platform: macos-arm64
           - os: macos-latest
             target: x86_64-apple-darwin
+            platform: macos-x64
           - os: windows-latest
             target: x86_64-pc-windows-msvc
+            platform: windows-x64
           - os: ubuntu-22.04
             target: x86_64-unknown-linux-gnu
+            platform: linux-x64
     runs-on: ${{ matrix.os }}
     env:
       # The Intel macOS build is cross-compiled on an Apple silicon runner; the SDK's libxml2 covers both.
@@ -41,9 +45,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libxml2-dev
 
+      # "core" leaves out the default iconv feature, which would link GNU libiconv (LGPL) into the app.
       - name: Install libxml2 (Windows)
         if: runner.os == 'Windows'
-        run: vcpkg install libxml2:x64-windows-static-md && echo "VCPKG_ROOT=$env:VCPKG_INSTALLATION_ROOT" >> $env:GITHUB_ENV
+        run: vcpkg install "libxml2[core]:x64-windows-static-md" && echo "VCPKG_ROOT=$env:VCPKG_INSTALLATION_ROOT" >> $env:GITHUB_ENV
         shell: pwsh
 
       - uses: dtolnay/rust-toolchain@stable
@@ -101,3 +106,97 @@ jobs:
           grep -q '"serverInfo"' mcp-output.jsonl
           grep -q '"smartDetection"' mcp-output.jsonl
           grep -q 'aGVsbG8=' mcp-output.jsonl
+
+      # The app is built for the windows subsystem, so it has to connect to the terminal itself. A hidden console
+      # window stands in for the user's terminal, and its screen buffer shows what they would see.
+      - name: The packaged app's command line writes to the terminal and to files (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:APP = "$PWD\rust\target\${{ matrix.target }}\release\devtoys-app.exe"
+          $env:SCREEN = "$env:RUNNER_TEMP\screen.txt"
+          $script = "$env:RUNNER_TEMP\terminal.ps1"
+          @'
+          & $env:APP cli base64 -i powershell
+          Start-Sleep 5
+          cmd /c "start /wait /b %APP% cli base64 -i cmd"
+          Start-Sleep 5
+          $ui = $Host.UI.RawUI
+          $area = New-Object System.Management.Automation.Host.Rectangle 0, 0, ($ui.BufferSize.Width - 1), 60
+          $cells = $ui.GetBufferContents($area)
+          $lines = for ($row = 0; $row -lt $cells.GetLength(0); $row++) {
+            -join $(for ($column = 0; $column -lt $cells.GetLength(1); $column++) { $cells[$row, $column].Character })
+          }
+          $lines | Set-Content $env:SCREEN
+          '@ | Set-Content $script
+          Start-Process powershell -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $script -WindowStyle Hidden -Wait
+          $screen = (Get-Content $env:SCREEN | Where-Object { $_.Trim() }) -join "`n"
+          Write-Host "Terminal:`n$screen"
+          foreach ($expected in 'cG93ZXJzaGVsbA==', 'Y21k') {
+            if (-not $screen.Contains($expected)) { throw "'$expected' did not reach the terminal" }
+          }
+          cmd /c "%APP% cli base64 -i file > %RUNNER_TEMP%\redirected.txt"
+          $redirected = Get-Content "$env:RUNNER_TEMP\redirected.txt" -Raw
+          if ("$redirected".Trim() -ne 'ZmlsZQ==') { throw "Redirected output was '$redirected'" }
+
+      # The standalone command line must run on a clean system: libxml2 is linked in on Linux, whose distributions
+      # ship incompatible versions of it, and the C runtime on Windows. macOS includes libxml2.
+      - name: Prepare static libraries for the command line (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          vcpkg install "libxml2[core]:x64-linux" --x-install-root="$RUNNER_TEMP/vcpkg"
+          echo "LIBXML2_STATIC=1" >> "$GITHUB_ENV"
+          echo "PKG_CONFIG_PATH=$RUNNER_TEMP/vcpkg/x64-linux/lib/pkgconfig" >> "$GITHUB_ENV"
+
+      - name: Prepare static libraries for the command line (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          vcpkg install "libxml2[core]:x64-windows-static"
+          echo "VCPKGRS_TRIPLET=x64-windows-static" >> "$GITHUB_ENV"
+          echo "RUSTFLAGS=-C target-feature=+crt-static" >> "$GITHUB_ENV"
+
+      - name: Build and package the command line
+        shell: bash
+        run: |
+          (cd rust && cargo build --release -p devtoys-cli --bin devboys --target ${{ matrix.target }})
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' rust/Cargo.toml | head -1)
+          mkdir cli
+          cp rust/target/${{ matrix.target }}/release/devboys* cli/
+          rm -f cli/*.d cli/*.pdb
+          cp LICENSE.md rust/THIRD-PARTY-NOTICES.md cli/
+          name="devboys-cli_${version}_${{ matrix.platform }}"
+          if [ "$RUNNER_OS" = Windows ]; then
+            archive="$name.zip"
+            (cd cli && 7z a "../$archive" .)
+          else
+            archive="$name.tar.gz"
+            tar -czf "$archive" -C cli .
+          fi
+          echo "CLI_ARCHIVE=$archive" >> "$GITHUB_ENV"
+
+      - name: The packaged command line runs on its own
+        if: matrix.target != 'x86_64-apple-darwin'
+        shell: bash
+        run: |
+          mkdir unpacked
+          if [ "$RUNNER_OS" = Windows ]; then 7z x "$CLI_ARCHIVE" -ounpacked; else tar -xzf "$CLI_ARCHIVE" -C unpacked; fi
+          ls -l unpacked
+          cli=unpacked/devboys
+          "$cli" --version
+          test "$("$cli" base64 -i hello | tr -d '\r\n')" = 'aGVsbG8='
+          printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"base64","arguments":{"input":"hello"}}}' \
+            | "$cli" mcp | grep 'aGVsbG8='
+          if [ "$RUNNER_OS" = Linux ]; then
+            ldd "$cli"
+            if ldd "$cli" | grep -E 'libxml2|not found'; then exit 1; fi
+          elif [ "$RUNNER_OS" = Windows ]; then
+            if grep -qi 'vcruntime140' "$cli.exe"; then echo 'Needs the Visual C++ runtime'; exit 1; fi
+          fi
+
+      - name: Attach the command line to the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: gh release upload "$TAG" "$CLI_ARCHIVE" --clobber

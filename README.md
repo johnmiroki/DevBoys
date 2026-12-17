@@ -16,7 +16,7 @@ DevBoys keeps that app and replaces its .NET implementation with:
 
 - **A Rust core.** All tool logic, smart detection and settings are pure Rust crates with unit tests. Many test cases are ported from the original DevToys test suite.
 - **A Tauri desktop app.** One codebase uses the system webview on Windows, macOS and Linux. It replaces the three .NET hosts (WPF, Mac Catalyst and GTK) and the Blazor UI. The UI is React and TypeScript with the Monaco editor.
-- **A Rust command line, `devboys`.** It has the same commands and options as the DevToys CLI.
+- **A Rust command line, `devboys`.** It has the same commands and options as the DevToys CLI, plus the new tools and the MCP server. See [Command line](#command-line).
 - **An MCP server.** Claude, Cursor, VS Code and other AI assistants can call every tool through the [Model Context Protocol](https://modelcontextprotocol.io). See below.
 
 ## Why I created DevBoys
@@ -61,7 +61,23 @@ claude mcp add devboys -- /Applications/DevBoys.app/Contents/MacOS/devtoys-app m
 
 DevBoys offers about 60 tools, and their descriptions take room in every conversation. Some clients pass only the first few dozen tools to the model. To offer fewer, add `--groups` (converters, encoders, formatters, generators, graphic, testers, text) or `--tools` (command names) after `mcp`, for example `mcp --groups formatters,encoders --tools jwt,regex`.
 
-If you build from source, `devboys mcp` runs the same server from the command line binary.
+The standalone [command line](#command-line) runs the same server with `devboys mcp`, so you can use DevBoys from an assistant without installing the app.
+
+## Command line
+
+`devboys` is one file with every tool except the Markdown preview. Download `devboys-cli_…` for your system from the [Releases](https://github.com/johnmiroki/DevBoys/releases) page, unpack it and put `devboys` in a folder on your `PATH`.
+
+```sh
+devboys --help                       # all commands
+devboys base64 --help                # the options of one command
+devboys base64 -i "hello"            # aGVsbG8=
+devboys JsonFormatter -i data.json   # an input can be text or a file
+cat data.json | devboys JsonFormatter # or come from a pipe
+```
+
+- **macOS:** the file is not notarized, so macOS blocks it after a browser download. Run `xattr -d com.apple.quarantine devboys` once.
+- **Linux:** needs glibc 2.35 or newer (Ubuntu 22.04, Debian 12).
+- **From the installed app:** the app runs the same commands after the argument `cli`, for example `/Applications/DevBoys.app/Contents/MacOS/devtoys-app cli base64 -i hello`. On Windows, prefer `devboys.exe`: the shell does not wait for a windowed program, so the app's output can appear after the next prompt.
 
 ## Tools
 
@@ -103,7 +119,7 @@ All 30 DevToys tools are ported, with their pages, command line and smart detect
 
 ## Download
 
-Packages for macOS (Apple silicon and Intel), Windows and Linux (`.deb`, `.rpm`, AppImage) are on the [Releases](https://github.com/johnmiroki/DevBoys/releases) page. They are not code-signed yet: on macOS, right-click the app and choose Open the first time; on Windows, SmartScreen may ask you to confirm.
+Packages for macOS (Apple silicon and Intel), Windows and Linux (`.deb`, `.rpm`, AppImage) are on the [Releases](https://github.com/johnmiroki/DevBoys/releases) page, along with the standalone [command line](#command-line). They are not code-signed yet: on macOS, right-click the app and choose Open the first time; on Windows, SmartScreen may ask you to confirm.
 
 ## Build
 
