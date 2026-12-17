@@ -139,4 +139,4 @@ DevBoys is distributed under the [MIT License](LICENSE.md), the license of DevTo
 
 ## Privacy
 
-The Rust port collects no data and makes no network requests. Settings are stored in a local `settings.json` file, and links open in your browser only when you click them. [`PRIVACY-POLICY.md`](PRIVACY-POLICY.md) is the original DevToys policy, which applies to the official DevToys app, not to this port.
+DevBoys collects no data and makes no network requests. Settings are stored in a local `settings.json` file, and links open in your browser only when you click them.
