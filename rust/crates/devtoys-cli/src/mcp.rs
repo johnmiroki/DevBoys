@@ -527,9 +527,9 @@ pub struct LongValue {
     pub text: String,
 }
 
-/// Files holding long argument values for one call, deleted when dropped.
+/// Files holding long argument values for one call, in a new private directory that is deleted when dropped.
 struct TemporaryFiles {
-    directory: Option<PathBuf>,
+    _directory: Option<tempfile::TempDir>,
     paths: Vec<PathBuf>,
 }
 
@@ -537,32 +537,31 @@ impl TemporaryFiles {
     fn write(values: &[LongValue]) -> std::io::Result<Self> {
         if values.is_empty() {
             return Ok(Self {
-                directory: None,
+                _directory: None,
                 paths: Vec::new(),
             });
         }
-        static CALLS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-        let call = CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        let directory = std::env::temp_dir().join(format!("devboys-mcp-{}-{call}", std::process::id()));
-        std::fs::create_dir_all(&directory)?;
-        let mut files = Self {
-            directory: Some(directory.clone()),
-            paths: Vec::new(),
-        };
+        let mut builder = tempfile::Builder::new();
+        builder.prefix("devboys-mcp-");
+        let mut options = std::fs::OpenOptions::new();
+        options.write(true).create_new(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+            builder.permissions(std::fs::Permissions::from_mode(0o700));
+            options.mode(0o600);
+        }
+        let directory = builder.tempdir()?;
+        let mut paths = Vec::new();
         for (number, value) in values.iter().enumerate() {
-            let path = directory.join(format!("{}-{number}.txt", value.option));
-            std::fs::write(&path, &value.text)?;
-            files.paths.push(path);
+            let path = directory.path().join(format!("{}-{number}.txt", value.option));
+            options.open(&path)?.write_all(value.text.as_bytes())?;
+            paths.push(path);
         }
-        Ok(files)
-    }
-}
-
-impl Drop for TemporaryFiles {
-    fn drop(&mut self) {
-        if let Some(directory) = &self.directory {
-            let _ = std::fs::remove_dir_all(directory);
-        }
+        Ok(Self {
+            _directory: Some(directory),
+            paths,
+        })
     }
 }
 
@@ -841,7 +840,15 @@ mod tests {
 
         let files = TemporaryFiles::write(&line.long_values).unwrap();
         assert_eq!(std::fs::read_to_string(&files.paths[0]).unwrap(), text);
-        let directory = files.directory.clone().unwrap();
+        let directory = files._directory.as_ref().unwrap().path().to_owned();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            assert_eq!(
+                std::fs::metadata(&directory).unwrap().permissions().mode() & 0o777,
+                0o700
+            );
+        }
         drop(files);
         assert!(!directory.exists());
     }

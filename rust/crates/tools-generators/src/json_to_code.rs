@@ -798,7 +798,13 @@ fn go(model: &Model) -> String {
             .map(|field| {
                 let name = unique(go_name(&field.key), &mut used);
                 let omit = if field.optional { ",omitempty" } else { "" };
-                let tag = format!("`json:{}`", quote_c(&format!("{}{omit}", field.key)));
+                let tag = format!("json:{}", quote_c(&format!("{}{omit}", field.key)));
+                // A raw string cannot hold a backtick; an interpreted string literal is also a valid struct tag.
+                let tag = if tag.contains('`') {
+                    quote_c(&tag)
+                } else {
+                    format!("`{tag}`")
+                };
                 [name, go_type(model, &field.ty, field.optional), tag]
             })
             .collect();
@@ -1399,6 +1405,9 @@ data class Order(
         assert!(go.contains(
             "\tThe2fa int64    `json:\"2fa\"`\n\tType   int64    `json:\"type\"`\n\tUserID int64    `json:\"userID\"`"
         ));
+        let backtick = code(r#"{"a`b": 1, "c": 2}"#, Language::Go, "");
+        assert!(backtick.contains(r#"int64 "json:\"a`b\"""#), "{backtick}");
+        assert!(backtick.contains(r#"int64 `json:"c"`"#), "{backtick}");
         let kotlin = code(r#"{"price$": 1, "when": 2}"#, Language::Kotlin, "");
         assert!(kotlin.contains(
             "    @SerialName(\"price\\$\")\n    val price: Long,\n    @SerialName(\"when\")\n    val when_: Long\n"

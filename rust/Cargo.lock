@@ -1480,6 +1480,7 @@ dependencies = [
  "devtoys-api",
  "devtoys-core",
  "serde_json",
+ "tempfile",
  "tools-converters",
  "tools-encoders-decoders",
  "tools-formatters",
