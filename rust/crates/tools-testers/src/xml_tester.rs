@@ -212,6 +212,8 @@ fn parse(text: &str) -> Result<Document, String> {
     let options = ParserOptions {
         recover: false,
         no_net: true,
+        // The text is UTF-8 by now, whatever encoding its XML declaration names.
+        encoding: Some("UTF-8"),
         ..ParserOptions::default()
     };
     match Parser::default().parse_string_with_diagnostics(text, options) {
@@ -488,6 +490,22 @@ mod tests {
             english("TargetNamespaceNotDefinedInXml", &["urn:a".into()]),
             "Validation result will potentially always be 'valid' since the XML does not reference the following \"targetNamespace\" defined in the XSD: urn:a"
         );
+    }
+
+    #[test]
+    fn declared_encoding_does_not_change_the_text() {
+        let xsd = r#"<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"><xs:element name="word"><xs:simpleType>
+            <xs:restriction base="xs:string"><xs:enumeration value="привет"/></xs:restriction>
+            </xs:simpleType></xs:element></xs:schema>"#;
+        for encoding in ["utf-8", "utf-16", "windows-1251", "shift_jis"] {
+            let xml = format!(r#"<?xml version="1.0" encoding="{encoding}"?><word>привет</word>"#);
+            let result = validate_xml_against_xsd(xsd, &xml);
+            assert_eq!(
+                result,
+                ValidationResult::text(Severity::Success, String::new()),
+                "{encoding}"
+            );
+        }
     }
 
     #[test]

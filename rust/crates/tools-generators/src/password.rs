@@ -455,10 +455,10 @@ mod tests {
             capitalization: Capitalization::Uppercase,
             ..PassphraseOptions::default()
         });
-        assert_eq!(
-            passphrase.split('-').count(),
-            DEFAULT_WORD_COUNT + passphrase.matches("--").count()
-        );
+        // Four of the words contain a hyphen themselves.
+        let hyphenated_words = eff_words().iter().filter(|word| word.contains('-')).count();
+        assert_eq!(hyphenated_words, 4);
+        assert!(passphrase.matches('-').count() >= DEFAULT_WORD_COUNT - 1);
         assert!(!passphrase.chars().any(|c| c.is_ascii_lowercase()));
     }
 
