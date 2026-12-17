@@ -1550,7 +1550,9 @@ assert root.first_name == "Ann" and root.class_ is True and root.orders[0].note 
     /// Type-checks the generated interfaces against the sample with the app's TypeScript compiler.
     #[test]
     fn tsc_accepts_the_sample_as_the_generated_interface() {
-        let tsc = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../app/node_modules/.bin/tsc");
+        let tsc = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../app/node_modules/.bin")
+            .join(if cfg!(windows) { "tsc.cmd" } else { "tsc" });
         if !tsc.exists() {
             return;
         }

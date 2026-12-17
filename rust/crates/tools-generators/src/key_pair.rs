@@ -540,7 +540,8 @@ mod tests {
         let output = command(&path).output().unwrap();
         std::fs::remove_file(&path).unwrap();
         assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
-        String::from_utf8(output.stdout).unwrap()
+        // OpenSSL on Windows writes CRLF line endings.
+        String::from_utf8(output.stdout).unwrap().replace("\r\n", "\n")
     }
 
     fn openssl_public_key(private_pem: &str) -> Option<String> {
