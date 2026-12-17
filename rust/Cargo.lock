@@ -1443,7 +1443,7 @@ dependencies = [
 
 [[package]]
 name = "devtoys-api"
-version = "2.0.0"
+version = "2.0.1"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -1455,7 +1455,7 @@ dependencies = [
 
 [[package]]
 name = "devtoys-app"
-version = "2.0.0"
+version = "2.0.1"
 dependencies = [
  "base64 0.22.1",
  "devtoys-api",
@@ -1473,7 +1473,7 @@ dependencies = [
 
 [[package]]
 name = "devtoys-cli"
-version = "2.0.0"
+version = "2.0.1"
 dependencies = [
  "anyhow",
  "clap",
@@ -1492,7 +1492,7 @@ dependencies = [
 
 [[package]]
 name = "devtoys-core"
-version = "2.0.0"
+version = "2.0.1"
 dependencies = [
  "chrono",
  "devtoys-api",
@@ -1511,7 +1511,7 @@ dependencies = [
 
 [[package]]
 name = "devtoys-dev-server"
-version = "2.0.0"
+version = "2.0.1"
 dependencies = [
  "devtoys-core",
  "serde_json",
@@ -6805,7 +6805,7 @@ checksum = "009dbb7700f11c55ef83aebbe4c0e9cf1f1ac0844bd8d6f00dc38f302026e13a"
 
 [[package]]
 name = "tools-converters"
-version = "2.0.0"
+version = "2.0.1"
 dependencies = [
  "anyhow",
  "chrono",
@@ -6822,7 +6822,7 @@ dependencies = [
 
 [[package]]
 name = "tools-encoders-decoders"
-version = "2.0.0"
+version = "2.0.1"
 dependencies = [
  "aes",
  "aes-gcm",
@@ -6858,7 +6858,7 @@ dependencies = [
 
 [[package]]
 name = "tools-formatters"
-version = "2.0.0"
+version = "2.0.1"
 dependencies = [
  "anyhow",
  "clap",
@@ -6883,7 +6883,7 @@ dependencies = [
 
 [[package]]
 name = "tools-generators"
-version = "2.0.0"
+version = "2.0.1"
 dependencies = [
  "anyhow",
  "argon2",
@@ -6914,7 +6914,7 @@ dependencies = [
 
 [[package]]
 name = "tools-graphic"
-version = "2.0.0"
+version = "2.0.1"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -6931,7 +6931,7 @@ dependencies = [
 
 [[package]]
 name = "tools-testers"
-version = "2.0.0"
+version = "2.0.1"
 dependencies = [
  "anyhow",
  "chrono",
@@ -6947,7 +6947,7 @@ dependencies = [
 
 [[package]]
 name = "tools-text"
-version = "2.0.0"
+version = "2.0.1"
 dependencies = [
  "anyhow",
  "clap",
