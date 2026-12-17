@@ -1,6 +1,6 @@
 # DevBoys: DevToys in Rust and Tauri
 
-This folder is DevBoys, the Rust and Tauri port of [DevToys](https://github.com/DevToys-app/DevToys). It replaces the .NET app in `src/`, which stays alongside until the port reaches parity. The crates keep `devtoys-` names because they port DevToys code. The app and the CLI binary are named `DevBoys` and `devboys`.
+This folder is DevBoys, the Rust and Tauri port of [DevToys](https://github.com/DevToys-app/DevToys). It replaces the .NET app, which has been removed from this repository; it remains in the [DevToys repository](https://github.com/DevToys-app/DevToys). The crates keep `devtoys-` names because they port DevToys code. The app and the CLI binary are named `DevBoys` and `devboys`.
 
 ## Layout
 

@@ -19,6 +19,24 @@ DevBoys keeps that app and replaces its .NET implementation with:
 - **A Rust command line, `devboys`.** It has the same commands and options as the DevToys CLI.
 - **An MCP server.** Claude, Cursor, VS Code and other AI assistants can call every tool through the [Model Context Protocol](https://modelcontextprotocol.io). See below.
 
+## Why I created DevBoys
+
+DevToys is one of the tools I reach for every day, and I wanted three things from it that the original does not aim for:
+
+- **One small native app on every platform.** DevToys 2.0 runs .NET in three hosts (WPF on Windows, Mac Catalyst on macOS, GTK on Linux) around a Blazor UI. A Rust core in a Tauri shell gives one codebase, one UI and a small download on all three.
+- **The tools people keep asking for.** The DevToys issue tracker holds years of requests for tools that fit the app well: subnet calculators, formatters for HTML, CSS and JavaScript, key pairs, password hashes and many more. I wanted to build the best of them.
+- **Tools my AI assistant can use.** AI assistants are now part of how I develop, and they get exact transformations wrong when they do them by "thinking". The tools DevToys has are what an assistant needs, so DevBoys offers them to assistants through MCP. This is the main thing DevBoys adds.
+
+## Approach
+
+1. **Port first, faithfully.** I rebuilt the 30 DevToys tools with the same pages, options, command line, smart detection and community translations before adding anything. The original's unit tests were ported where they exist. Where a behaviour still differs, it is kept as an ignored test that states the reason. Once the port was complete, I removed the .NET code; the original app remains in the [DevToys repository](https://github.com/DevToys-app/DevToys).
+2. **Then build what users asked for.** I ranked the 50 most valuable requests in the DevToys issue tracker and built those that fit a local, offline app with permissively licensed dependencies: 30 new tools and new options on the original ones. Requests that need the network, a language model, a background service or code under a non-permissive licence (an HTTP client, a local LLM, a tray mode, HEIF and AVIF images, Flathub and NixOS packages and a few more) are left out for now.
+3. **One definition per tool.** The command line is the single definition of what a tool accepts. The MCP server builds each tool's schema from the command's options, so the app, the command line and the MCP tools cannot drift apart, and a test fails if a tool page has no command.
+4. **Test against outside references.** Tests compare results with sources that do not share this code's assumptions: RFC and NIST test vectors, OpenSSL, `ssh-keygen`, `htpasswd`, the TypeScript compiler, Python and `javac`. CI runs every test on Windows, macOS and Linux.
+5. **Native tools, no plugin system yet.** I prototyped tools as WebAssembly plugins in [`rust/spikes/wasm-plugins`](rust/spikes/wasm-plugins). The logic ports, but plugins run 2 to 3 times slower, some tool pages do not fit a declarative format, and moving the built-in tools would take months, so the built-in tools stay native. Whether to support third-party plugins is still open.
+6. **Built with AI coding agents.** I directed the work and made the decisions. Claude Code agents wrote most of the code, one tool group per agent working in parallel, and each change had to pass the full test suite, Clippy and a browser check of every page before it was merged.
+7. **Credit and licences.** DevBoys keeps the MIT licence and the original copyright notice, credits the DevToys authors and translators, and uses only dependencies under MIT, Apache 2.0, BSD, ISC, Zlib or Unicode licences. Bundled data is credited in [`rust/THIRD-PARTY-NOTICES.md`](rust/THIRD-PARTY-NOTICES.md).
+
 ## Use DevBoys from your AI assistant (MCP)
 
 AI assistants are good at reasoning about data and unreliable at transforming it by hand. Decoding a JWT, formatting a large JSON file, computing a hash, converting a timestamp or testing a regular expression by "thinking" gives plausible output that can be wrong. DevBoys gives the assistant the real tools: every DevBoys command is an MCP tool, with an input schema built from the command's own options, and a `smartDetection` tool that tells the assistant which tool fits a piece of data.
@@ -81,7 +99,7 @@ The UI is available in the 43 languages that the DevToys community translated on
 
 ## Status
 
-All 30 DevToys tools are ported, with their pages, command line and smart detection, in the [`rust/`](rust) folder. DevBoys adds 30 new tools and the MCP server. This is a preview: the original .NET app stays in [`src/`](src) until the port has been used for a while, and will be removed after that. See [`rust/README.md`](rust/README.md) for the architecture and build instructions.
+All 30 DevToys tools are ported, with their pages, command line and smart detection, in the [`rust/`](rust) folder. DevBoys adds 30 new tools and the MCP server; [v2.0.0-preview.2](https://github.com/johnmiroki/DevBoys/releases/tag/v2.0.0-preview.2) is the first release with both. This is a preview. The .NET code has been removed from this repository; the original app remains in the [DevToys repository](https://github.com/DevToys-app/DevToys). See [`rust/README.md`](rust/README.md) for the architecture and build instructions.
 
 ## Download
 
@@ -117,7 +135,7 @@ If you find the tools useful, please support the original project at [devtoys.ap
 
 ## License
 
-DevBoys is distributed under the [MIT License](LICENSE.md), the license of DevToys and DevToys.Tools. `LICENSE.md` keeps the original DevToys copyright notice unchanged and adds a copyright line for the work in this repository. Third-party components are listed in [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md) for the .NET app and in [`rust/THIRD-PARTY-NOTICES.md`](rust/THIRD-PARTY-NOTICES.md) for the Rust port.
+DevBoys is distributed under the [MIT License](LICENSE.md), the license of DevToys and DevToys.Tools. `LICENSE.md` keeps the original DevToys copyright notice unchanged and adds a copyright line for the work in this repository. Third-party components and bundled data are listed in [`rust/THIRD-PARTY-NOTICES.md`](rust/THIRD-PARTY-NOTICES.md).
 
 ## Privacy
 
