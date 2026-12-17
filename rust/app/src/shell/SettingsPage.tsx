@@ -5,11 +5,12 @@ import { availableLanguages } from '../i18n';
 import { Button, formatString, Glyph, Label, Select, Setting, Stack, Switch, TextEditor, TextInput } from '../kit';
 import { originalAuthors, originalProjectUrl, productName, repositoryUrl } from '../product';
 import { useAppSetting, type EndOfLinePreference, type Theme } from '../settings';
+import { McpSetup } from './McpSetup';
 
 const preview = `{
     "name": "DevBoys",
     "description": "A Swiss Army knife for developers",
-    "tools": 30
+    "tools": 60
 }`;
 
 export function SettingsPage({ version }: { version: string }) {
@@ -48,6 +49,8 @@ export function SettingsPage({ version }: { version: string }) {
     <div className="page settings-page">
       <h1 className="page-title">{t('ShortDisplayTitle')}</h1>
       <Stack gap={4}>
+        <Label variant="subtitle">{t('AiAssistants')}</Label>
+        <McpSetup />
         <Label variant="subtitle">{t('Appearance')}</Label>
         <Setting glyph={Glyph.Language} title={t('Language')} description={t('LanguageDescription')}>
           <Select value={language} options={languageOptions} onChange={setLanguage} ariaLabel={t('Language')} />

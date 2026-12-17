@@ -10,9 +10,11 @@ import {
   IconButton,
   InfoBar,
   Label,
+  NumberInput,
   Select,
   Setting,
   Stack,
+  Switch,
   fileName,
   pickFiles,
   useToolOperation,
@@ -22,7 +24,7 @@ import {
 
 type BinaryInput = { path: string } | { base64: string };
 
-type ImageFormat = 'bmp' | 'jpeg' | 'pbm' | 'png' | 'tga' | 'tiff' | 'webp';
+type ImageFormat = 'bmp' | 'ico' | 'jpeg' | 'pbm' | 'png' | 'tga' | 'tiff' | 'webp';
 
 interface FileInfoRequest {
   input: BinaryInput;
@@ -33,13 +35,19 @@ interface FileInfoResponse {
   displaySize: { value: number; unit: string };
 }
 
-interface ConvertRequest {
+interface ConvertOptions {
+  icoAllSizes: boolean;
+  svgWidth?: number;
+  svgHeight?: number;
+}
+
+interface ConvertRequest extends ConvertOptions {
   input: BinaryInput;
   format: ImageFormat;
   outputPath?: string;
 }
 
-interface SaveAllRequest {
+interface SaveAllRequest extends ConvertOptions {
   items: { input: BinaryInput; fileName: string }[];
   format: ImageFormat;
   outputDirectory: string;
@@ -51,9 +59,9 @@ interface Item {
   fileName: string;
 }
 
-const formats: ImageFormat[] = ['bmp', 'jpeg', 'pbm', 'png', 'tga', 'tiff', 'webp'];
+const formats: ImageFormat[] = ['bmp', 'ico', 'jpeg', 'pbm', 'png', 'tga', 'tiff', 'webp'];
 
-const supportedExtensions = ['bmp', 'jpeg', 'jpg', 'pbm', 'png', 'tiff', 'tga', 'webp'];
+const supportedExtensions = ['bmp', 'ico', 'jpeg', 'jpg', 'pbm', 'png', 'svg', 'svgz', 'tiff', 'tga', 'webp'];
 
 async function clipboardImageAsPngBase64(): Promise<string | undefined> {
   const image = await readImage().catch(() => undefined);
@@ -79,6 +87,10 @@ function formatFileSize(template: string, value: number, unit: string): string {
 export default function ImageConverter({ toolId, incoming }: ToolPageProps) {
   const { t } = useTranslation('ImageConverter');
   const [format, setFormat] = useToolSetting<ImageFormat>(toolId, 'targetImageFormat', 'png');
+  const [icoAllSizes, setIcoAllSizes] = useToolSetting(toolId, 'icoAllSizes', true);
+  const [svgWidth, setSvgWidth] = useToolSetting(toolId, 'svgWidth', 0);
+  const [svgHeight, setSvgHeight] = useToolSetting(toolId, 'svgHeight', 0);
+  const options: ConvertOptions = { icoAllSizes: format === 'ico' && icoAllSizes, svgWidth: svgWidth || undefined, svgHeight: svgHeight || undefined };
   const [items, setItems] = useState<Item[]>([]);
   const [error, setError] = useState<string>();
   const nextId = useRef(0);
@@ -111,7 +123,7 @@ export default function ImageConverter({ toolId, incoming }: ToolPageProps) {
   async function saveAll() {
     const [outputDirectory] = await pickFiles({ directory: true });
     if (!outputDirectory) return;
-    const request: SaveAllRequest = { items: items.map(({ input, fileName }) => ({ input, fileName })), format, outputDirectory };
+    const request: SaveAllRequest = { items: items.map(({ input, fileName }) => ({ input, fileName })), format, outputDirectory, ...options };
     await invokeTool(toolId, 'saveAll', request)
       .then(() => setError(undefined))
       .catch((reason: unknown) => setError(errorMessage(reason)));
@@ -123,6 +135,18 @@ export default function ImageConverter({ toolId, incoming }: ToolPageProps) {
         <Label>{t('ConfigurationTitle')}</Label>
         <Setting glyph={Glyph.Conversion} title={t('ConversionTitle')} description={t('ConvertedFormatDescription')}>
           <Select<ImageFormat> value={format} onChange={setFormat} options={formats.map((value) => ({ value, label: value.toUpperCase() }))} />
+        </Setting>
+        {format === 'ico' && (
+          <Setting glyph={'\uF486'} title={t('IcoAllSizesTitle')} description={t('IcoAllSizesDescription')}>
+            <Switch checked={icoAllSizes} onChange={setIcoAllSizes} />
+          </Setting>
+        )}
+        <Setting glyph={'\uF66D'} title={t('SvgSizeTitle')} description={t('SvgSizeDescription')}>
+          <Stack horizontal gap={8} align="center">
+            <NumberInput value={svgWidth} onChange={setSvgWidth} min={0} max={16384} ariaLabel={t('SvgWidth')} />
+            <span>×</span>
+            <NumberInput value={svgHeight} onChange={setSvgHeight} min={0} max={16384} ariaLabel={t('SvgHeight')} />
+          </Stack>
         </Setting>
       </Stack>
       <FileSelector onFiles={addPaths} extensions={supportedExtensions} multiple onPaste={() => void paste()} />
@@ -142,6 +166,7 @@ export default function ImageConverter({ toolId, incoming }: ToolPageProps) {
             toolId={toolId}
             item={item}
             format={format}
+            options={options}
             onError={setError}
             onDelete={() => setItems((previous) => previous.filter((other) => other.id !== item.id))}
           />
@@ -155,12 +180,14 @@ function ImageItem({
   toolId,
   item,
   format,
+  options,
   onError,
   onDelete,
 }: {
   toolId: string;
   item: Item;
   format: ImageFormat;
+  options: ConvertOptions;
   onError: (message: string | undefined) => void;
   onDelete: () => void;
 }) {
@@ -174,7 +201,7 @@ function ImageItem({
   async function saveAs() {
     const outputPath = await save({ defaultPath: `${stem(item.fileName)}.${format}`, filters: [{ name: format.toUpperCase(), extensions: [format] }] });
     if (!outputPath) return;
-    const request: ConvertRequest = { input: item.input, format, outputPath };
+    const request: ConvertRequest = { input: item.input, format, outputPath, ...options };
     await invokeTool(toolId, 'convert', request)
       .then(() => onError(undefined))
       .catch((reason: unknown) => onError(errorMessage(reason)));

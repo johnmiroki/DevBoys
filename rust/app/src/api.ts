@@ -73,6 +73,18 @@ export function logToHost(level: 'error' | 'info', message: string): void {
   void invoke('log_frontend', { level, message }).catch(() => undefined);
 }
 
+/** How an MCP client starts DevBoys as an MCP server. */
+export interface McpServer {
+  command: string;
+  args: string[];
+  /** Settings i18n key of a warning when the command will stop working. */
+  warning?: string | null;
+}
+
+export function mcpServer(): Promise<McpServer> {
+  return invoke<McpServer>('mcp_server');
+}
+
 export function appVersion(): Promise<string> {
   return invoke<string>('app_version');
 }

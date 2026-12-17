@@ -19,7 +19,23 @@ import {
   type ToolPageProps,
 } from '../../kit';
 
-type HashAlgorithm = 'md5' | 'sha1' | 'sha256' | 'sha384' | 'sha512';
+type HashAlgorithm =
+  | 'md5'
+  | 'sha1'
+  | 'sha256'
+  | 'sha384'
+  | 'sha512'
+  | 'sha3-224'
+  | 'sha3-256'
+  | 'sha3-384'
+  | 'sha3-512'
+  | 'blake2b'
+  | 'blake3'
+  | 'crc32'
+  | 'crc32c'
+  | 'crc64';
+
+type OutputEncoding = 'hex' | 'base64';
 
 type HashInput = { text: string } | { path: string };
 
@@ -29,6 +45,7 @@ interface HashRequest {
   uppercase: boolean;
   hmacSecretKey: string;
   checksum: string;
+  encoding: OutputEncoding;
 }
 
 interface Verification {
@@ -44,6 +61,7 @@ interface HashResponse {
 interface VerifyRequest {
   hash: string;
   checksum: string;
+  encoding: OutputEncoding;
 }
 
 interface VerifyResponse {
@@ -56,7 +74,20 @@ const algorithms: { value: HashAlgorithm; label: string }[] = [
   { value: 'sha256', label: 'SHA256' },
   { value: 'sha384', label: 'SHA384' },
   { value: 'sha512', label: 'SHA512' },
+  { value: 'sha3-224', label: 'SHA3-224' },
+  { value: 'sha3-256', label: 'SHA3-256' },
+  { value: 'sha3-384', label: 'SHA3-384' },
+  { value: 'sha3-512', label: 'SHA3-512' },
+  { value: 'blake2b', label: 'BLAKE2b-512' },
+  { value: 'blake3', label: 'BLAKE3' },
+  { value: 'crc32', label: 'CRC-32' },
+  { value: 'crc32c', label: 'CRC-32C (Castagnoli)' },
+  { value: 'crc64', label: 'CRC-64/XZ' },
 ];
+
+const withoutHmac: HashAlgorithm[] = ['blake3', 'crc32', 'crc32c', 'crc64'];
+
+const hmacNotSupported = 'HmacNotSupported';
 
 const progressDelayMs = 250;
 
@@ -64,6 +95,7 @@ export default function HashAndChecksumGenerator({ toolId, incoming }: ToolPageP
   const { t } = useTranslation('HashAndChecksumGenerator');
   const [algorithm, setAlgorithm] = useToolSetting<HashAlgorithm>(toolId, 'hashAlgorithm', 'md5');
   const [uppercase, setUppercase] = useToolSetting(toolId, 'uppercase', false);
+  const [encoding, setEncoding] = useToolSetting<OutputEncoding>(toolId, 'outputEncoding', 'hex');
   const [hmacSecretKey, setHmacSecretKey] = useState('');
   const [text, setText] = useState('');
   const [file, setFile] = useState<string>();
@@ -72,15 +104,20 @@ export default function HashAndChecksumGenerator({ toolId, incoming }: ToolPageP
   const [cancelled, setCancelled] = useState(false);
   const [showProgress, setShowProgress] = useState(false);
 
+  const hmacAvailable = !withoutHmac.includes(algorithm);
   const input: HashInput = file !== undefined ? { path: file } : { text };
   const result = useToolOperation<HashRequest, HashResponse>(
     toolId,
     'hash',
-    hasInput && !cancelled ? { input, algorithm, uppercase: true, hmacSecretKey, checksum: '' } : null,
+    hasInput && !cancelled
+      ? { input, algorithm, uppercase: true, hmacSecretKey: hmacAvailable ? hmacSecretKey : '', checksum: '', encoding }
+      : null,
   );
-  const hash = cancelled || result.busy || !result.data ? '' : uppercase ? result.data.hash : result.data.hash.toLowerCase();
-  const output = hash || (cancelled || result.busy ? '' : (result.data?.error ?? result.error ?? ''));
-  const verification = useToolOperation<VerifyRequest, VerifyResponse>(toolId, 'verify', { hash, checksum }, 0).data?.verification;
+  const hash =
+    cancelled || result.busy || !result.data ? '' : uppercase || encoding === 'base64' ? result.data.hash : result.data.hash.toLowerCase();
+  const failure = result.data?.error ?? result.error ?? '';
+  const output = hash || (cancelled || result.busy ? '' : failure === hmacNotSupported ? t(hmacNotSupported) : failure);
+  const verification = useToolOperation<VerifyRequest, VerifyResponse>(toolId, 'verify', { hash, checksum, encoding }, 0).data?.verification;
 
   useEffect(() => {
     if (!result.busy) {
@@ -128,12 +165,26 @@ export default function HashAndChecksumGenerator({ toolId, incoming }: ToolPageP
           description={t('HashingAlgorithmDescription')}
           control={<Select<HashAlgorithm> value={algorithm} onChange={restart(setAlgorithm)} options={algorithms} />}
         >
-          <Setting title={t('UppercaseTitle')}>
-            <Switch checked={uppercase} onChange={setUppercase} />
+          <Setting title={t('OutputEncodingTitle')}>
+            <Select<OutputEncoding>
+              value={encoding}
+              onChange={restart(setEncoding)}
+              options={[
+                { value: 'hex', label: t('OutputEncodingHex') },
+                { value: 'base64', label: t('OutputEncodingBase64') },
+              ]}
+            />
           </Setting>
-          <Setting title={t('HmacSecret')}>
-            <TextInput value={hmacSecretKey} onChange={restart(setHmacSecretKey)} />
-          </Setting>
+          {encoding === 'hex' && (
+            <Setting title={t('UppercaseTitle')}>
+              <Switch checked={uppercase} onChange={setUppercase} />
+            </Setting>
+          )}
+          {hmacAvailable && (
+            <Setting title={t('HmacSecret')}>
+              <TextInput value={hmacSecretKey} onChange={restart(setHmacSecretKey)} />
+            </Setting>
+          )}
         </SettingGroup>
       </Stack>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', gap: 12, alignItems: 'stretch', height: 260 }}>

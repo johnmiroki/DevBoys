@@ -90,6 +90,21 @@ const DETECTORS: &[Detector] = &[
         base: Some(data_types::TEXT),
         detect: tools_text::escape_unescape::has_escaped_characters,
     },
+    Detector {
+        data_type: data_types::CRON_EXPRESSION,
+        base: Some(data_types::TEXT),
+        detect: tools_converters::cron_parser::looks_like_cron,
+    },
+    Detector {
+        data_type: data_types::IP_NETWORK,
+        base: Some(data_types::TEXT),
+        detect: is_ip_network,
+    },
+    Detector {
+        data_type: data_types::JSON_WEB_TOKEN,
+        base: Some(data_types::TEXT),
+        detect: tools_encoders_decoders::jwt::is_valid,
+    },
 ];
 
 /// Returns the tools that best fit `text`, most specific first.
@@ -125,6 +140,19 @@ fn detect_children(base: Option<&str>, text: &str) -> Vec<&'static str> {
         }
     }
     results
+}
+
+/// An IPv4 or IPv6 address, with or without a `/prefix`.
+fn is_ip_network(text: &str) -> bool {
+    let text = text.trim();
+    let (address, prefix) = text
+        .split_once('/')
+        .map_or((text, None), |(address, prefix)| (address, Some(prefix)));
+    let Ok(address) = address.parse::<std::net::IpAddr>() else {
+        return false;
+    };
+    let max_prefix = if address.is_ipv4() { 32 } else { 128 };
+    prefix.is_none_or(|prefix| prefix.parse::<u8>().is_ok_and(|prefix| prefix <= max_prefix))
 }
 
 fn is_integer(text: &str) -> bool {
@@ -398,6 +426,42 @@ mod tests {
     fn detects_certificates() {
         let pem = include_str!("../../tools-encoders-decoders/tests/data/CertificateDecoder/PemCertPublic.txt");
         assert_eq!(detected_types(pem), [data_types::CERTIFICATE]);
+    }
+
+    #[test]
+    fn detects_json_web_tokens() {
+        // The example token from jwt.io and RFC 7519 section 3.1.
+        let jwt_io = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c";
+        let rfc_7519 = "eyJ0eXAiOiJKV1QiLA0KICJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJqb2UiLA0KICJleHAiOjEzMDA4MTkzODAsDQogImh0dHA6Ly9leGFtcGxlLmNvbS9pc19yb290Ijp0cnVlfQ.dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
+        for token in [jwt_io, rfc_7519] {
+            assert!(detected_types(token).contains(&data_types::JSON_WEB_TOKEN), "{token}");
+            assert!(detected_tool_ids(token).contains(&"JsonWebTokenEncoderDecoder"));
+        }
+        assert!(!detected_types("a.b.c").contains(&data_types::JSON_WEB_TOKEN));
+    }
+
+    #[test]
+    fn detects_ip_networks() {
+        for text in ["192.168.1.0/24", "10.0.0.1", "2001:db8::/32", "::1"] {
+            assert!(detected_tool_ids(text).contains(&"SubnetCalculator"), "{text}");
+        }
+        for text in ["192.168.1.0/33", "300.1.1.1", "1.2.3", "2001:db8::/129"] {
+            assert!(!detected_types(text).contains(&data_types::IP_NETWORK), "{text}");
+        }
+    }
+
+    #[test]
+    fn detects_cron_expressions() {
+        for expression in ["*/5 * * * *", "0 9 * * MON-FRI", "0 0 12 * * ?", "15,45 8-17 * * 1-5"] {
+            assert!(
+                detected_types(expression).contains(&data_types::CRON_EXPRESSION),
+                "{expression}"
+            );
+            assert!(detected_tool_ids(expression).contains(&"CronParser"), "{expression}");
+        }
+        for text in ["1 2 3 4 5", "* item\n* other", "hello world how are you", "*/5 * * *"] {
+            assert!(!detected_types(text).contains(&data_types::CRON_EXPRESSION), "{text}");
+        }
     }
 
     #[test]

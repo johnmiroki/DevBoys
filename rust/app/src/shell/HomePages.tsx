@@ -18,7 +18,28 @@ function NotFindingTool() {
   );
 }
 
-export function AllToolsPage({ onOpen, detected, version }: { onOpen: (id: string) => void; detected: DetectedTool[]; version: string }) {
+function McpBanner({ onSetUp }: { onSetUp: () => void }) {
+  const { t } = useTranslation('Settings');
+  return (
+    <div className="mcp-banner">
+      <FontIcon glyph={Glyph.Bot} size={20} />
+      <span className="mcp-banner-text">{t('McpBanner')}</span>
+      <Button onClick={onSetUp}>{t('McpSetUp')}</Button>
+    </div>
+  );
+}
+
+export function AllToolsPage({
+  onOpen,
+  onOpenSettings,
+  detected,
+  version,
+}: {
+  onOpen: (id: string) => void;
+  onOpenSettings: () => void;
+  detected: DetectedTool[];
+  version: string;
+}) {
   const { t } = useTranslation('ToolGroupPage');
   const tools = useSortedTools();
   const recommended = useMemo(() => new Set(detected.map((d) => d.toolId)), [detected]);
@@ -30,6 +51,7 @@ export function AllToolsPage({ onOpen, detected, version }: { onOpen: (id: strin
           {t('WelcomeTo')} {productName} <small>v{version}</small>
         </h1>
       </div>
+      <McpBanner onSetUp={onOpenSettings} />
       {recommendedTools.length > 0 && (
         <section>
           <h2 className="section-title">

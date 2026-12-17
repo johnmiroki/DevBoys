@@ -15,7 +15,7 @@ pub const ENTRY: ToolEntry = ToolEntry {
         group: crate::GROUP.id,
         icon: Icon::tools('\u{0110}'),
         strings: "JsonWebTokenEncoderDecoder",
-        accepted_data_types: &[],
+        accepted_data_types: &[devtoys_api::data_types::JSON_WEB_TOKEN],
     },
     invoke,
 };
@@ -33,21 +33,33 @@ fn invoke(op: &str, payload: Value) -> ToolResult<Value> {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, clap::ValueEnum)]
 #[serde(rename_all = "UPPERCASE")]
 pub enum JwtAlgorithm {
     #[default]
+    #[value(name = "HS256")]
     Hs256,
+    #[value(name = "HS384")]
     Hs384,
+    #[value(name = "HS512")]
     Hs512,
+    #[value(name = "RS256")]
     Rs256,
+    #[value(name = "RS384")]
     Rs384,
+    #[value(name = "RS512")]
     Rs512,
+    #[value(name = "ES256")]
     Es256,
+    #[value(name = "ES384")]
     Es384,
+    #[value(name = "ES512")]
     Es512,
+    #[value(name = "PS256")]
     Ps256,
+    #[value(name = "PS384")]
     Ps384,
+    #[value(name = "PS512")]
     Ps512,
 }
 
@@ -108,6 +120,30 @@ pub enum Severity {
 pub enum Message {
     Key(&'static str),
     Text(String),
+}
+
+impl Message {
+    /// The English text of the message, from the tool's resource strings.
+    pub fn to_english(&self) -> String {
+        match self {
+            Message::Text(text) => text.clone(),
+            Message::Key(key) => match *key {
+                VALID_TOKEN => "Token Validated",
+                TOKEN_NOT_VALIDATED => "Token not validated (no parameters selected)",
+                INVALID_HEADER => "Unable to process the token header",
+                INVALID_PAYLOAD => "Unable to process the token payload",
+                INVALID_SIGNATURE => "Unable to process the token signature",
+                INVALID_PRIVATE_KEY => "Private key is either null or empty",
+                INVALID_PUBLIC_KEY => "Public key is either null or empty",
+                INVALID_EXPIRATION => "Expiration Date is invalid",
+                VALID_ISSUERS_EMPTY_ERROR => "Issuers are empty or invalid",
+                VALID_AUDIENCES_EMPTY_ERROR => "Audiences are empty or invalid",
+                UNKNOWN_ALGORITHM => "Unknown token algorithm",
+                other => other,
+            }
+            .to_owned(),
+        }
+    }
 }
 
 pub const VALID_TOKEN: &str = "ValidToken";
@@ -749,6 +785,53 @@ pub fn generate_token(request: &EncodeRequest, now: DateTime<Utc>) -> Result<Str
     let header = format!("{{\"alg\":\"{}\",\"typ\":\"JWT\"}}", algorithm.name());
     let payload = serde_json::to_string(&payload).expect("a JSON map serializes");
     let signing_input = format!("{}.{}", URL_SAFE_NO_PAD.encode(header), URL_SAFE_NO_PAD.encode(payload));
+    let signature = crypto::sign(algorithm, &key, signing_input.as_bytes())?;
+    Ok(format!("{signing_input}.{}", URL_SAFE_NO_PAD.encode(signature)))
+}
+
+/// Signs a token whose header starts with `alg` set to the algorithm and `typ` (default `JWT`), followed by the other
+/// fields of `header` (a JSON object), and whose payload is the `payload` JSON object as given. The algorithm is `algorithm`,
+/// else the header's `alg`, else HS256.
+pub fn sign_token(
+    header: Option<&str>,
+    payload: &str,
+    algorithm: Option<JwtAlgorithm>,
+    secret: &str,
+    secret_in_base64: bool,
+    private_key: &str,
+) -> Result<String, Message> {
+    let mut header: Map<String, Value> = match header {
+        Some(text) => serde_json::from_str(text).map_err(|_| Message::Key(INVALID_HEADER))?,
+        None => Map::new(),
+    };
+    let payload: Map<String, Value> =
+        serde_json::from_str(payload.trim_start_matches('\u{FEFF}')).map_err(|e| Message::Text(e.to_string()))?;
+    let algorithm = match (algorithm, header.get("alg")) {
+        (Some(algorithm), _) => algorithm,
+        (None, Some(alg)) => alg
+            .as_str()
+            .and_then(JwtAlgorithm::from_name)
+            .ok_or(Message::Key(UNKNOWN_ALGORITHM))?,
+        (None, None) => JwtAlgorithm::Hs256,
+    };
+    let key = if algorithm.is_symmetric() {
+        KeyMaterial::secret(secret, secret_in_base64)?
+    } else if private_key.trim().is_empty() {
+        return Err(Message::Key(INVALID_PRIVATE_KEY));
+    } else {
+        KeyMaterial::Pem(private_key.trim())
+    };
+    let mut full_header = Map::new();
+    full_header.insert("alg".into(), Value::String(algorithm.name().into()));
+    full_header.insert(
+        "typ".into(),
+        header.remove("typ").unwrap_or_else(|| Value::String("JWT".into())),
+    );
+    header.remove("alg");
+    full_header.extend(header);
+    let encode_json =
+        |map: &Map<String, Value>| URL_SAFE_NO_PAD.encode(serde_json::to_string(map).expect("a JSON map serializes"));
+    let signing_input = format!("{}.{}", encode_json(&full_header), encode_json(&payload));
     let signature = crypto::sign(algorithm, &key, signing_input.as_bytes())?;
     Ok(format!("{signing_input}.{}", URL_SAFE_NO_PAD.encode(signature)))
 }

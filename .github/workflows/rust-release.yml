@@ -84,3 +84,20 @@ jobs:
             The packages are not code-signed. macOS: right-click the app and choose Open the first time. Windows: SmartScreen may ask you to confirm.
           releaseDraft: true
           prerelease: true
+
+      # The release stays a draft, so a failure here blocks publishing. The x86_64 macOS build is cross-compiled on
+      # an Apple silicon runner and cannot run there.
+      - name: The packaged app answers as an MCP server
+        if: matrix.target != 'x86_64-apple-darwin'
+        shell: bash
+        run: |
+          app=rust/target/${{ matrix.target }}/release/devtoys-app
+          if [ -f "$app.exe" ]; then app="$app.exe"; fi
+          printf '%s\n' \
+            '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}' \
+            '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
+            '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"base64","arguments":{"input":"hello"}}}' \
+            | perl -e 'alarm 60; exec @ARGV' "$app" mcp | tee mcp-output.jsonl
+          grep -q '"serverInfo"' mcp-output.jsonl
+          grep -q '"smartDetection"' mcp-output.jsonl
+          grep -q 'aGVsbG8=' mcp-output.jsonl

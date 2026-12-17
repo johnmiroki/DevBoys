@@ -9,7 +9,7 @@ This folder is DevBoys, the Rust and Tauri port of [DevToys](https://github.com/
 | `crates/devtoys-api` | Types shared by every tool: `ToolInfo`, `ToolEntry`, `ToolError`, `call`, `BinaryInput`, data type names, CLI input/output helpers |
 | `crates/tools-*` | One crate per tool group (converters, encoders-decoders, formatters, generators, graphic, testers, text). Each module is one tool: its logic, its GUI operations, its CLI subcommand and its tests |
 | `crates/devtoys-core` | Registry of all groups and tools, `invoke` dispatch, smart detection |
-| `crates/devtoys-cli` | The `devboys` command line, built from each group's `Command` enum |
+| `crates/devtoys-cli` | The `devboys` command line, built from each group's `Command` enum, and the MCP server (`devboys mcp`, or the app binary started with `mcp`). Each command is one MCP tool whose input schema comes from its clap arguments; a call runs the command line in a child process |
 | `spikes/wasm-plugins` | Experiment, not part of the build: tools as WebAssembly plugins. Its [findings](spikes/wasm-plugins/README.md) are why the built-in tools stay native |
 | `crates/devtoys-dev-server` | Development only: serves the Tauri commands over HTTP on 127.0.0.1:1430 so the UI can run in a browser |
 | `app/src-tauri` | Tauri desktop host: commands, settings storage, clipboard, window state |
@@ -23,6 +23,7 @@ A tool module exports `ENTRY: ToolEntry`, which holds the static `ToolInfo` (id,
 - **Binary data.** Files and images come in as `BinaryInput` (`{ "path": ... }` or `{ "base64": ... }`). Images and other binary data go back to the UI as base64 strings.
 - **User-facing messages.** When the original resource file has a string for a message (for example `InvalidBase64`), the response carries that resource key and the UI translates it. Other messages, such as parser errors from a library, are passed through as text.
 - **CLI.** A `clap::Args` struct and a `run(args) -> anyhow::Result<i32>`, registered as a variant of the group's `Command` enum. Command names, aliases and option names follow the original DevToys CLI (for example `base64`/`b64` with `--input/-i`, `--outputFile/-o`).
+- **MCP.** Each CLI command is also an MCP tool, so the command's `about` and each argument's `help` are what an AI assistant reads. Make them precise, use `ValueEnum` for choices (they become JSON enums), typed parsers for numbers and `SetTrue` for flags, and print only the result. Add the tool to `TOOL_COMMANDS` in `devtoys-cli/src/mcp.rs` so smart detection can name it; a test fails until you do.
 - **Tests.** Unit tests live next to the logic. They port the cases from the original `DevToys.Tools.UnitTests` project.
 
 ## How a tool page is built

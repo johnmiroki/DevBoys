@@ -19,6 +19,14 @@ pub fn parse_indentation(value: &str) -> Result<Indentation, String> {
     }
 }
 
+/// The indentation names as a closed list, so `--help` and the MCP schema show them as choices.
+pub fn indentation_choices() -> impl clap::builder::TypedValueParser<Value = Indentation> {
+    use clap::builder::TypedValueParser;
+
+    clap::builder::PossibleValuesParser::new(["TwoSpaces", "FourSpaces", "OneTab", "Minified"])
+        .map(|value: String| parse_indentation(&value).expect("the parser only lets listed names through"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -31,6 +31,7 @@ export const Glyph = {
   Recent: '\uED83',
   TextEditor: '\uE3BB',
   Folder: '\uF418',
+  Bot: '\uE1B8',
   CompactMode: '\uE0DC',
   Links: '\uF4E4',
   Conversion: '\uF18D',

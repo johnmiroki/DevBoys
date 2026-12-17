@@ -28,10 +28,9 @@ const languages: [SqlLanguage, string][] = [
 export default function SqlFormatter({ toolId }: ToolPageProps) {
   const { t } = useTranslation('SqlFormatter');
   const [language, setLanguage] = useToolSetting<SqlLanguage>(toolId, 'sqlLanguage', 'sql');
-  const [storedIndentation, setIndentation] = useToolSetting<Indentation>(toolId, 'indentationMode', 'twoSpaces');
+  const [indentation, setIndentation] = useToolSetting<Indentation>(toolId, 'indentationMode', 'twoSpaces');
   const [useLeadingComma, setUseLeadingComma] = useToolSetting(toolId, 'useLeadingComma', false);
   const [input, setInput] = useState('');
-  const indentation = storedIndentation === 'minified' ? 'twoSpaces' : storedIndentation;
   const result = useToolOperation<FormatRequest, FormatResponse>(toolId, 'format', { input, language, indentation, useLeadingComma });
 
   return (
@@ -47,7 +46,7 @@ export default function SqlFormatter({ toolId }: ToolPageProps) {
               options={languages.map(([value, key]) => ({ value, label: t(key) }))}
             />
           </Setting>
-          <IndentationSetting t={t} value={indentation} onChange={setIndentation} minified={false} />
+          <IndentationSetting t={t} value={indentation} onChange={setIndentation} />
           <Setting glyph={''} title={t('LeadingComma')}>
             <Switch checked={useLeadingComma} onChange={setUseLeadingComma} />
           </Setting>

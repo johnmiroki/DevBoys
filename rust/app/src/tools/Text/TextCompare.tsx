@@ -26,7 +26,14 @@ export default function TextCompare({ toolId }: ToolPageProps) {
               second={<TextEditor title={t('ModifiedText')} value={modified} onChange={setModified} />}
             />
           }
-          second={<DiffEditor title={t('Difference')} original={original} modified={modified} inline={inline} readOnly />}
+          second={<DiffEditor
+              title={t('Difference')}
+              original={original}
+              modified={modified}
+              inline={inline}
+              readOnly
+              navigation={{ previous: t('PreviousDifference'), next: t('NextDifference') }}
+            />}
         />
       </div>
     </Stack>

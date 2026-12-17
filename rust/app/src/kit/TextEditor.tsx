@@ -214,7 +214,19 @@ function applyEndOfLine(editor: monaco.editor.IStandaloneCodeEditor, preference:
   model.setEOL(preference === 'CRLF' ? monaco.editor.EndOfLineSequence.CRLF : monaco.editor.EndOfLineSequence.LF);
 }
 
-/** Side-by-side or inline diff of two texts, both editable unless `readOnly`. */
+/** Tooltips of the previous / next difference buttons; their presence turns the buttons on. */
+export interface DiffNavigationLabels {
+  previous: string;
+  next: string;
+}
+
+const previousDifferenceGlyph = '\uF19B';
+const nextDifferenceGlyph = '\uF148';
+
+/**
+ * Side-by-side or inline diff of two texts, both editable unless `readOnly`. With `navigation`, buttons and
+ * Alt+F5 / Shift+Alt+F5 (VS Code's "next / previous change" keys) jump between differences.
+ */
 export function DiffEditor({
   title,
   original,
@@ -224,6 +236,7 @@ export function DiffEditor({
   readOnly,
   onOriginalChange,
   onModifiedChange,
+  navigation,
 }: {
   title?: string;
   original: string;
@@ -233,6 +246,7 @@ export function DiffEditor({
   readOnly?: boolean;
   onOriginalChange?: (value: string) => void;
   onModifiedChange?: (value: string) => void;
+  navigation?: DiffNavigationLabels;
 }) {
   const { t } = useTranslation('UITextInputWrapper');
   const theme = useResolvedTheme();
@@ -242,6 +256,13 @@ export function DiffEditor({
   const modifiedContent = useEditorContent(modified, onModifiedChange);
   const diffEditorRef = useRef<monaco.editor.IStandaloneDiffEditor | null>(null);
   const [initialTexts] = useState({ original, modified });
+
+  function goToDiff(target: 'previous' | 'next') {
+    const editor = diffEditorRef.current;
+    if (!editor) return;
+    editor.goToDiff(target);
+    editor.getModifiedEditor().focus();
+  }
 
   useEffect(
     () => () => {
@@ -259,6 +280,12 @@ export function DiffEditor({
       <div className="text-editor-header">
         <div className="field-title">{title}</div>
         <div className="text-editor-commands">
+          {navigation && (
+            <>
+              <IconButton glyph={previousDifferenceGlyph} title={navigation.previous} onClick={() => goToDiff('previous')} />
+              <IconButton glyph={nextDifferenceGlyph} title={navigation.next} onClick={() => goToDiff('next')} />
+            </>
+          )}
           <IconButton
             glyph={fullScreen ? Glyph.Shrink : Glyph.Expand}
             title={fullScreen ? t('ShrinkButtonToolTip') : t('ExtendButtonToolTip')}
@@ -279,11 +306,25 @@ export function DiffEditor({
             diffEditorRef.current = editor;
             originalContent.attach(editor.getOriginalEditor());
             modifiedContent.attach(editor.getModifiedEditor());
+            if (navigation) addDiffNavigationKeys(editor, navigation);
           }}
         />
       </div>
     </div>
   );
+}
+
+function addDiffNavigationKeys(editor: monaco.editor.IStandaloneDiffEditor, labels: DiffNavigationLabels) {
+  const { KeyMod, KeyCode } = monaco;
+  for (const side of [editor.getOriginalEditor(), editor.getModifiedEditor()]) {
+    side.addAction({ id: 'devboys.diff.next', label: labels.next, keybindings: [KeyMod.Alt | KeyCode.F5], run: () => editor.goToDiff('next') });
+    side.addAction({
+      id: 'devboys.diff.previous',
+      label: labels.previous,
+      keybindings: [KeyMod.Shift | KeyMod.Alt | KeyCode.F5],
+      run: () => editor.goToDiff('previous'),
+    });
+  }
 }
 
 /**

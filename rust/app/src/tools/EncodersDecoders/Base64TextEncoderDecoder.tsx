@@ -3,13 +3,26 @@ import { useTranslation } from 'react-i18next';
 import { Glyph, Label, Select, Setting, SettingGroup, Stack, Switch, TextEditor, useToolOperation, useToolSetting, type ToolPageProps } from '../../kit';
 
 type Conversion = 'encode' | 'decode';
-type Encoding = 'utf8' | 'ascii';
+type Encoding = 'utf8' | 'ascii' | 'utf16Le' | 'utf16Be' | 'utf32Le' | 'utf32Be' | 'latin1' | 'windows1252';
+
+const encodingLabelKeys: Record<Encoding, string> = {
+  utf8: 'Utf8',
+  ascii: 'Ascii',
+  utf16Le: 'Utf16Le',
+  utf16Be: 'Utf16Be',
+  utf32Le: 'Utf32Le',
+  utf32Be: 'Utf32Be',
+  latin1: 'Latin1',
+  windows1252: 'Windows1252',
+};
 
 interface ConvertRequest {
   input: string;
   conversion: Conversion;
   encoding: Encoding;
   multiline: boolean;
+  urlSafe: boolean;
+  padding: boolean;
 }
 
 interface ConvertResponse {
@@ -21,8 +34,10 @@ export default function Base64TextEncoderDecoder({ toolId, incoming }: ToolPageP
   const [conversion, setConversion] = useToolSetting<Conversion>(toolId, 'conversionMode', 'encode');
   const [encoding, setEncoding] = useToolSetting<Encoding>(toolId, 'encoder', 'utf8');
   const [multiline, setMultiline] = useToolSetting(toolId, 'multilineMode', false);
+  const [urlSafe, setUrlSafe] = useToolSetting(toolId, 'urlSafe', false);
+  const [padding, setPadding] = useToolSetting(toolId, 'padding', true);
   const [input, setInput] = useState('');
-  const result = useToolOperation<ConvertRequest, ConvertResponse>(toolId, 'convert', { input, conversion, encoding, multiline });
+  const result = useToolOperation<ConvertRequest, ConvertResponse>(toolId, 'convert', { input, conversion, encoding, multiline, urlSafe, padding });
   const output = (result.data?.output ?? '')
     .split('\n')
     .map((line) => (line === 'InvalidBase64' ? t('InvalidBase64') : line))
@@ -53,11 +68,14 @@ export default function Base64TextEncoderDecoder({ toolId, incoming }: ToolPageP
             <Select<Encoding>
               value={encoding}
               onChange={setEncoding}
-              options={[
-                { value: 'utf8', label: t('Utf8') },
-                { value: 'ascii', label: t('Ascii') },
-              ]}
+              options={(Object.keys(encodingLabelKeys) as Encoding[]).map((value) => ({ value, label: t(encodingLabelKeys[value]) }))}
             />
+          </Setting>
+          <Setting title={t('UrlSafeTitle')} description={t('UrlSafeDescription')}>
+            <Switch checked={urlSafe} onChange={setUrlSafe} />
+          </Setting>
+          <Setting title={t('PaddingTitle')} description={t('PaddingDescription')}>
+            <Switch checked={padding} onChange={setPadding} />
           </Setting>
           <Setting title={t('MultilineTitle')} description={t('MultilineOptionDescription')}>
             <Switch checked={multiline} onChange={setMultiline} />

@@ -73,6 +73,12 @@ fn handle(command: &str, mut args: HashMap<String, Value>, settings: &mut Map<St
             (200, Value::Null)
         }
         "app_version" => (200, json!(env!("CARGO_PKG_VERSION"))),
+        "mcp_server" => {
+            let devboys = std::env::current_exe()
+                .map(|exe| exe.with_file_name(if cfg!(windows) { "devboys.exe" } else { "devboys" }))
+                .unwrap_or_default();
+            (200, json!({ "command": devboys.to_string_lossy(), "args": ["mcp"] }))
+        }
         "log_frontend" => {
             eprintln!("[frontend {}] {}", take("level"), take("message"));
             (200, Value::Null)

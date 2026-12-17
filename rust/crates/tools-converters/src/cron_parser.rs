@@ -14,7 +14,7 @@ pub const ENTRY: ToolEntry = ToolEntry {
         group: crate::GROUP.id,
         icon: Icon::tools('\u{0104}'),
         strings: "CronParser",
-        accepted_data_types: &[],
+        accepted_data_types: &[devtoys_api::data_types::CRON_EXPRESSION],
     },
     invoke,
 };
@@ -87,6 +87,19 @@ pub fn parse<Tz: TimeZone>(request: &ParseRequest, now: &DateTime<Tz>) -> ParseR
 }
 
 /// Like Cronos: exactly five fields, or six with seconds; day of month and day of week must both match.
+/// A single line of five or six cron fields that parses and uses cron syntax (`*`, `/`, `,`, `-`, `?` or a
+/// month or day name), so that a plain row of numbers is not taken for a schedule.
+pub fn looks_like_cron(text: &str) -> bool {
+    let text = text.trim();
+    let fields = text.split_ascii_whitespace().count();
+    !text.contains('\n')
+        && (fields == 5 || fields == 6)
+        && text
+            .chars()
+            .any(|c| matches!(c, '*' | '/' | ',' | '-' | '?') || c.is_ascii_alphabetic())
+        && parse_expression(text, fields == 6).is_ok()
+}
+
 fn parse_expression(expression: &str, include_seconds: bool) -> Result<Cron, croner::errors::CronError> {
     CronParser::builder()
         .seconds(if include_seconds {

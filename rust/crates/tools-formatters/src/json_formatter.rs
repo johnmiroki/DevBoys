@@ -24,6 +24,7 @@ pub const ENTRY: ToolEntry = ToolEntry {
 fn invoke(op: &str, payload: Value) -> ToolResult<Value> {
     match op {
         "format" => call(payload, |r: FormatRequest| Ok(format_request(&r))),
+        "tree" => call(payload, |r: TreeRequest| Ok(tree_request(&r))),
         _ => unknown_operation(op),
     }
 }
@@ -56,6 +57,102 @@ pub fn format_request(request: &FormatRequest) -> FormatResponse {
         Err(output) => FormatResponse {
             output,
             succeeded: false,
+        },
+    }
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TreeRequest {
+    pub input: String,
+    #[serde(default)]
+    pub sort_properties: bool,
+}
+
+/// The value the formatter writes, as a tree for the read-only tree view. `root` is `None` for blank or invalid input.
+#[derive(Debug, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct TreeResponse {
+    pub root: Option<TreeNode>,
+}
+
+/// `kind` is `object`, `array`, `string`, `number`, `boolean`, `null` or `undefined`; `value` is a scalar's text as
+/// the formatter writes it (strings quoted and escaped, numbers with all their digits).
+#[derive(Debug, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct TreeNode {
+    pub kind: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub value: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub children: Option<Vec<TreeChild>>,
+}
+
+/// `key` is the property name in an object and the index in an array.
+#[derive(Debug, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct TreeChild {
+    pub key: Value,
+    pub node: TreeNode,
+}
+
+pub fn tree_request(request: &TreeRequest) -> TreeResponse {
+    if request.input.trim().is_empty() {
+        return TreeResponse { root: None };
+    }
+    let Ok(mut token) = Reader::new(&request.input).read_root() else {
+        return TreeResponse { root: None };
+    };
+    if request.sort_properties {
+        sort(&mut token);
+    }
+    TreeResponse {
+        root: Some(tree_node(&token)),
+    }
+}
+
+fn tree_node(token: &Json) -> TreeNode {
+    let scalar = |kind| {
+        let mut text = String::new();
+        write(token, Indentation::Minified, 0, &mut text);
+        TreeNode {
+            kind,
+            value: Some(text),
+            children: None,
+        }
+    };
+    match token {
+        Json::Null => scalar("null"),
+        Json::Undefined => scalar("undefined"),
+        Json::Bool(_) => scalar("boolean"),
+        Json::Integer(_) | Json::Float(_) => scalar("number"),
+        Json::String(_) => scalar("string"),
+        Json::Array(items) => TreeNode {
+            kind: "array",
+            value: None,
+            children: Some(
+                items
+                    .iter()
+                    .enumerate()
+                    .map(|(index, item)| TreeChild {
+                        key: Value::from(index),
+                        node: tree_node(item),
+                    })
+                    .collect(),
+            ),
+        },
+        Json::Object(properties) => TreeNode {
+            kind: "object",
+            value: None,
+            children: Some(
+                properties
+                    .iter()
+                    .map(|(name, value)| TreeChild {
+                        key: Value::String(name.clone()),
+                        node: tree_node(value),
+                    })
+                    .collect(),
+            ),
         },
     }
 }
@@ -720,6 +817,36 @@ mod tests {
         assert_eq!(
             format(UNSORTED, Indentation::Minified, true),
             ok("{\"a\":\"asdf\",\"array\":[{\"a\":\"asdf\",\"array\":[],\"b\":33,\"c\":545}],\"b\":33,\"c\":545}")
+        );
+    }
+
+    #[test]
+    fn tree_holds_the_values_the_formatter_writes() {
+        let response = invoke(
+            "tree",
+            serde_json::json!({"input": "{\"b\": [12345678901234567890, 1.5e300, \"x\\n\"], \"a\": {\"n\": null, \"t\": true}}", "sortProperties": true}),
+        )
+        .unwrap();
+        assert_eq!(
+            response,
+            serde_json::json!({"root": {"kind": "object", "children": [
+                {"key": "a", "node": {"kind": "object", "children": [
+                    {"key": "n", "node": {"kind": "null", "value": "null"}},
+                    {"key": "t", "node": {"kind": "boolean", "value": "true"}},
+                ]}},
+                {"key": "b", "node": {"kind": "array", "children": [
+                    {"key": 0, "node": {"kind": "number", "value": "12345678901234567890"}},
+                    {"key": 1, "node": {"kind": "number", "value": "1.5E+300"}},
+                    {"key": 2, "node": {"kind": "string", "value": "\"x\\n\""}},
+                ]}},
+            ]}})
+        );
+        assert_eq!(
+            tree_request(&TreeRequest {
+                input: "{".into(),
+                sort_properties: false
+            }),
+            TreeResponse { root: None }
         );
     }
 

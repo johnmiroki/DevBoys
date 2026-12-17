@@ -1,6 +1,7 @@
 mod formatter;
 mod keywords;
 mod languages;
+mod minifier;
 #[cfg(test)]
 mod tests;
 mod tokenizer;
@@ -84,16 +85,39 @@ pub fn format_request(request: &FormatRequest) -> FormatResponse {
     }
 }
 
-/// Formats `sql` in the given dialect. Lines are separated by `\n`.
+/// Formats `sql` in the given dialect, or puts it on one line without comments when the indentation is
+/// `Minified`. Lines are separated by `\n`.
 pub fn format(sql: &str, language: SqlLanguage, options: &FormatOptions) -> String {
     if sql.is_empty() {
         return String::new();
     }
     let tokens = language.tokenizer().tokenize(sql);
+    if options.indentation == Indentation::Minified {
+        return minifier::minify_tokens(sql, &tokens);
+    }
     formatter::format_tokens(sql, &tokens, language, options)
 }
 
-/// Format SQL queries.
+/// Replaces the named placeholders of `sql` (such as T-SQL `@p0`) for which `value` gives a replacement.
+/// Placeholders inside strings, quoted names and comments are left alone; names compare case-insensitively.
+pub fn replace_placeholders(sql: &str, language: SqlLanguage, value: impl Fn(&str) -> Option<String>) -> String {
+    let mut out = String::with_capacity(sql.len());
+    let mut copied = 0;
+    for token in language.tokenizer().tokenize(sql) {
+        if token.kind != tokenizer::TokenType::Placeholder {
+            continue;
+        }
+        if let Some(replacement) = value(token.text(sql)) {
+            out.push_str(&sql[copied..token.start]);
+            out.push_str(&replacement);
+            copied = token.start + token.len;
+        }
+    }
+    out.push_str(&sql[copied..]);
+    out
+}
+
+/// Format or minify SQL: Standard SQL, Transact-SQL, PostgreSQL, PL/SQL, MySQL, MariaDB, Db2, Spark SQL, Redshift, N1QL.
 #[derive(Debug, clap::Args)]
 pub struct Args {
     /// The SQL to format, or a path to a file containing it ('-' reads stdin).
@@ -102,9 +126,10 @@ pub struct Args {
     /// File to write the result to. Prints to stdout when omitted.
     #[arg(short = 'o', long = "outputFile")]
     output_file: Option<PathBuf>,
-    /// TwoSpaces, FourSpaces or OneTab.
+    /// TwoSpaces, FourSpaces or OneTab; Minified puts the SQL on one line without comments.
     #[arg(long, value_parser = crate::cli_options::parse_indentation, default_value = "TwoSpaces")]
     indentation: Indentation,
+    /// SQL dialect of the input.
     #[arg(long, value_enum, ignore_case = true, default_value_t)]
     language: SqlLanguage,
     /// Put commas at the start of lines.
@@ -188,6 +213,39 @@ mod tool_tests {
         assert_eq!(
             gui("select a from b; select c from d;", Indentation::TwoSpaces, false),
             "SELECT\n  a\nFROM\n  b;\n\nSELECT\n  c\nFROM\n  d;"
+        );
+    }
+
+    #[test]
+    fn minified_is_one_line_without_comments() {
+        // SQLite 3 (Python's sqlite3) returns the same rows for this query and its minified form.
+        let input = "-- customers with orders\nSELECT c.name,   -- the name\n       COUNT(*) AS orders, \
+                     'a  -- not a comment' AS literal, 5 - -1 AS six, 7-/* gap */-1 AS eight\nFROM customers c\n  \
+                     /* join */ JOIN orders o ON o.customer_id = c.id\nWHERE c.name IN ('Ada', 'O''Brien')\n\
+                     GROUP BY c.name\nORDER BY\n  c.name;\nSELECT 'x  y' AS z;";
+        assert_eq!(
+            gui(input, Indentation::Minified, false),
+            "SELECT c.name,COUNT(*) AS orders,'a  -- not a comment' AS literal,5 - -1 AS six,7- -1 AS eight \
+             FROM customers c JOIN orders o ON o.customer_id = c.id WHERE c.name IN ('Ada','O''Brien') \
+             GROUP BY c.name ORDER BY c.name;SELECT 'x  y' AS z;"
+        );
+    }
+
+    #[test]
+    fn minified_keeps_optimizer_hints() {
+        let output = format(
+            "SELECT /*+ INDEX(e emp_idx) */ name\nFROM emp e -- all",
+            SqlLanguage::PlSql,
+            &tool_options(Indentation::Minified, false),
+        );
+        assert_eq!(output, "SELECT /*+ INDEX(e emp_idx) */ name FROM emp e");
+    }
+
+    #[test]
+    fn unicode_strings_with_doubled_quotes_stay_one_token() {
+        assert_eq!(
+            gui("select N'O''Brien' as n", Indentation::TwoSpaces, false),
+            "SELECT\n  N'O''Brien' AS n"
         );
     }
 

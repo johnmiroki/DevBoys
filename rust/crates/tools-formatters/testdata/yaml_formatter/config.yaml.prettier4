@@ -1,0 +1,9 @@
+# service config
+name: demo # inline comment
+ports:
+    - 80
+    - 443
+env:
+    DEBUG: "true"
+    level: "info"
+nested: { a: 1, b: [x, y] }

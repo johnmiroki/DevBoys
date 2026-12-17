@@ -2,14 +2,18 @@ use std::fs::File;
 use std::io::{self, Read};
 use std::path::Path;
 
+use base64::Engine;
+use blake2::Blake2b512;
+use crc::{CRC_32_ISCSI, CRC_32_ISO_HDLC, CRC_64_XZ, Crc};
 use devtoys_api::{BinaryInput, Icon, ToolEntry, ToolInfo, ToolResult, call, cli, data_types, unknown_operation};
 use hmac::digest::{FixedOutput, Update};
-use hmac::{Hmac, KeyInit};
+use hmac::{Hmac, KeyInit, SimpleHmac};
 use md5::Md5;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha1::Sha1;
 use sha2::{Sha256, Sha384, Sha512};
+use sha3::{Sha3_224, Sha3_256, Sha3_384, Sha3_512};
 
 pub const ENTRY: ToolEntry = ToolEntry {
     info: ToolInfo {
@@ -27,7 +31,7 @@ fn invoke(op: &str, payload: Value) -> ToolResult<Value> {
         "hash" => call(payload, |r: HashRequest| Ok(hash(&r))),
         "verify" => call(payload, |r: VerifyRequest| {
             Ok(VerifyResponse {
-                verification: verify_checksum(&r.hash, &r.checksum),
+                verification: verify_checksum(&r.hash, &r.checksum, r.encoding),
             })
         }),
         _ => unknown_operation(op),
@@ -50,6 +54,56 @@ pub enum HashAlgorithm {
     Sha384,
     #[value(name = "sha512")]
     Sha512,
+    #[serde(rename = "sha3-224")]
+    #[value(name = "sha3-224")]
+    Sha3_224,
+    #[serde(rename = "sha3-256")]
+    #[value(name = "sha3-256")]
+    Sha3_256,
+    #[serde(rename = "sha3-384")]
+    #[value(name = "sha3-384")]
+    Sha3_384,
+    #[serde(rename = "sha3-512")]
+    #[value(name = "sha3-512")]
+    Sha3_512,
+    /// BLAKE2b with a 512-bit digest.
+    #[serde(rename = "blake2b")]
+    #[value(name = "blake2b")]
+    Blake2b,
+    /// BLAKE3 with its default 256-bit output.
+    #[serde(rename = "blake3")]
+    #[value(name = "blake3")]
+    Blake3,
+    /// CRC-32/ISO-HDLC, the CRC of zip, gzip, PNG and Ethernet.
+    #[serde(rename = "crc32")]
+    #[value(name = "crc32")]
+    Crc32,
+    /// CRC-32/ISCSI (Castagnoli).
+    #[serde(rename = "crc32c")]
+    #[value(name = "crc32c")]
+    Crc32c,
+    /// CRC-64/XZ, the CRC of xz and 7-Zip (Go's `crc64.ECMA` table).
+    #[serde(rename = "crc64")]
+    #[value(name = "crc64")]
+    Crc64,
+}
+
+impl HashAlgorithm {
+    pub fn supports_hmac(self) -> bool {
+        !matches!(
+            self,
+            HashAlgorithm::Blake3 | HashAlgorithm::Crc32 | HashAlgorithm::Crc32c | HashAlgorithm::Crc64
+        )
+    }
+}
+
+/// CRCs are encoded as their value in big-endian byte order, which is how check values are written.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, clap::ValueEnum)]
+#[serde(rename_all = "camelCase")]
+pub enum OutputEncoding {
+    #[default]
+    Hex,
+    Base64,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -71,6 +125,8 @@ pub struct HashRequest {
     pub hmac_secret_key: String,
     #[serde(default)]
     pub checksum: String,
+    #[serde(default)]
+    pub encoding: OutputEncoding,
 }
 
 #[derive(Debug, Serialize, PartialEq)]
@@ -88,6 +144,8 @@ pub struct HashResponse {
 pub struct VerifyRequest {
     pub hash: String,
     pub checksum: String,
+    #[serde(default)]
+    pub encoding: OutputEncoding,
 }
 
 #[derive(Debug, Serialize, PartialEq)]
@@ -107,20 +165,22 @@ pub struct ChecksumVerification {
 pub fn hash(request: &HashRequest) -> HashResponse {
     let secret = request.hmac_secret_key.as_str();
     let result = match &request.input {
-        HashInput::Text { text } => compute_hash(request.algorithm, secret, text.as_bytes()).map_err(|e| e.to_string()),
+        HashInput::Text { text } => {
+            compute_digest(request.algorithm, secret, text.as_bytes()).map_err(|e| e.to_string())
+        }
         HashInput::Binary(BinaryInput::Path { path }) => File::open(path)
-            .and_then(|file| compute_hash(request.algorithm, secret, file))
+            .and_then(|file| compute_digest(request.algorithm, secret, file))
             .map_err(|e| e.to_string()),
         HashInput::Binary(binary) => binary
             .read()
             .map_err(|e| e.to_string())
-            .and_then(|bytes| compute_hash(request.algorithm, secret, bytes.as_slice()).map_err(|e| e.to_string())),
+            .and_then(|bytes| compute_digest(request.algorithm, secret, bytes.as_slice()).map_err(|e| e.to_string())),
     };
     let (hash, error) = match result {
-        Ok(hex) => (apply_casing(hex, request.uppercase), None),
+        Ok(digest) => (encode_digest(&digest, request.encoding, request.uppercase), None),
         Err(message) => (String::new(), Some(message)),
     };
-    let verification = verify_checksum(&hash, &request.checksum);
+    let verification = verify_checksum(&hash, &request.checksum, request.encoding);
     HashResponse {
         hash,
         error,
@@ -129,40 +189,86 @@ pub fn hash(request: &HashRequest) -> HashResponse {
 }
 
 /// The info bar of the original appears only when both the hash and the checksum to compare are non-empty.
-pub fn verify_checksum(hash: &str, checksum: &str) -> Option<ChecksumVerification> {
+/// Hexadecimal compares case-insensitively; Base64 is case-sensitive.
+pub fn verify_checksum(hash: &str, checksum: &str, encoding: OutputEncoding) -> Option<ChecksumVerification> {
     if hash.is_empty() || checksum.is_empty() {
         return None;
     }
-    let matches = hash.eq_ignore_ascii_case(checksum);
+    let matches = checksums_match(hash, checksum, encoding);
     Some(ChecksumVerification {
         matches,
         message: if matches { "HashesMatch" } else { "HashesMismatch" },
     })
 }
 
+fn checksums_match(hash: &str, checksum: &str, encoding: OutputEncoding) -> bool {
+    match encoding {
+        OutputEncoding::Hex => hash.eq_ignore_ascii_case(checksum),
+        OutputEncoding::Base64 => hash == checksum,
+    }
+}
+
 fn apply_casing(hex: String, uppercase: bool) -> String {
     if uppercase { hex } else { hex.to_ascii_lowercase() }
 }
 
+pub fn encode_digest(digest: &[u8], encoding: OutputEncoding, uppercase: bool) -> String {
+    match encoding {
+        OutputEncoding::Hex => apply_casing(to_upper_hex(digest), uppercase),
+        OutputEncoding::Base64 => base64::engine::general_purpose::STANDARD.encode(digest),
+    }
+}
+
+/// Error message of a secret key given to an algorithm without HMAC; also the i18n key the page shows.
+pub const HMAC_NOT_SUPPORTED: &str = "HmacNotSupported";
+
 /// Returns the uppercase hexadecimal hash, as .NET's `BitConverter.ToString` does. An empty secret means no HMAC.
 pub fn compute_hash(algorithm: HashAlgorithm, hmac_secret_key: &str, reader: impl Read) -> io::Result<String> {
+    compute_digest(algorithm, hmac_secret_key, reader).map(|digest| to_upper_hex(&digest))
+}
+
+pub fn compute_digest(algorithm: HashAlgorithm, hmac_secret_key: &str, reader: impl Read) -> io::Result<Vec<u8>> {
     let key = hmac_secret_key.as_bytes();
     let hmac = !key.is_empty();
+    if hmac && !algorithm.supports_hmac() {
+        return Err(io::Error::new(io::ErrorKind::InvalidInput, HMAC_NOT_SUPPORTED));
+    }
     let hasher: Box<dyn Hasher> = match algorithm {
         HashAlgorithm::Md5 if hmac => Box::new(new_hmac::<Md5>(key)),
         HashAlgorithm::Sha1 if hmac => Box::new(new_hmac::<Sha1>(key)),
         HashAlgorithm::Sha256 if hmac => Box::new(new_hmac::<Sha256>(key)),
         HashAlgorithm::Sha384 if hmac => Box::new(new_hmac::<Sha384>(key)),
         HashAlgorithm::Sha512 if hmac => Box::new(new_hmac::<Sha512>(key)),
+        HashAlgorithm::Sha3_224 if hmac => Box::new(new_simple_hmac::<Sha3_224>(key)),
+        HashAlgorithm::Sha3_256 if hmac => Box::new(new_simple_hmac::<Sha3_256>(key)),
+        HashAlgorithm::Sha3_384 if hmac => Box::new(new_simple_hmac::<Sha3_384>(key)),
+        HashAlgorithm::Sha3_512 if hmac => Box::new(new_simple_hmac::<Sha3_512>(key)),
+        HashAlgorithm::Blake2b if hmac => Box::new(new_simple_hmac::<Blake2b512>(key)),
         HashAlgorithm::Md5 => Box::new(Md5::default()),
         HashAlgorithm::Sha1 => Box::new(Sha1::default()),
         HashAlgorithm::Sha256 => Box::new(Sha256::default()),
         HashAlgorithm::Sha384 => Box::new(Sha384::default()),
         HashAlgorithm::Sha512 => Box::new(Sha512::default()),
+        HashAlgorithm::Sha3_224 => Box::new(Sha3_224::default()),
+        HashAlgorithm::Sha3_256 => Box::new(Sha3_256::default()),
+        HashAlgorithm::Sha3_384 => Box::new(Sha3_384::default()),
+        HashAlgorithm::Sha3_512 => Box::new(Sha3_512::default()),
+        HashAlgorithm::Blake2b => Box::new(Blake2b512::default()),
+        HashAlgorithm::Blake3 => Box::new(Blake3Hasher(blake3::Hasher::new())),
+        HashAlgorithm::Crc32 => Box::new(Crc32Hasher(CRC_32.digest())),
+        HashAlgorithm::Crc32c => Box::new(Crc32Hasher(CRC_32C.digest())),
+        HashAlgorithm::Crc64 => Box::new(Crc64Hasher(CRC_64.digest())),
     };
-    let digest = feed(hasher, reader)?;
-    Ok(to_upper_hex(&digest))
+    feed(hasher, reader)
 }
+
+static CRC_32: Crc<u32> = Crc::<u32>::new(&CRC_32_ISO_HDLC);
+static CRC_32C: Crc<u32> = Crc::<u32>::new(&CRC_32_ISCSI);
+static CRC_64: Crc<u64> = Crc::<u64>::new(&CRC_64_XZ);
+
+struct Blake3Hasher(blake3::Hasher);
+struct Crc32Hasher(crc::Digest<'static, u32>);
+struct Crc64Hasher(crc::Digest<'static, u64>);
 
 fn new_hmac<D>(key: &[u8]) -> Hmac<D>
 where
@@ -170,6 +276,10 @@ where
     Hmac<D>: KeyInit,
 {
     <Hmac<D> as KeyInit>::new_from_slice(key).expect("HMAC accepts keys of any length")
+}
+
+fn new_simple_hmac<D: hmac::digest::Digest + hmac::digest::block_api::BlockSizeUser>(key: &[u8]) -> SimpleHmac<D> {
+    <SimpleHmac<D> as KeyInit>::new_from_slice(key).expect("HMAC accepts keys of any length")
 }
 
 trait Hasher {
@@ -184,6 +294,36 @@ impl<T: Update + FixedOutput> Hasher for T {
 
     fn finish(self: Box<Self>) -> Vec<u8> {
         self.finalize_fixed().to_vec()
+    }
+}
+
+impl Hasher for Blake3Hasher {
+    fn update(&mut self, data: &[u8]) {
+        self.0.update(data);
+    }
+
+    fn finish(self: Box<Self>) -> Vec<u8> {
+        self.0.finalize().as_bytes().to_vec()
+    }
+}
+
+impl Hasher for Crc32Hasher {
+    fn update(&mut self, data: &[u8]) {
+        self.0.update(data);
+    }
+
+    fn finish(self: Box<Self>) -> Vec<u8> {
+        self.0.finalize().to_be_bytes().to_vec()
+    }
+}
+
+impl Hasher for Crc64Hasher {
+    fn update(&mut self, data: &[u8]) {
+        self.0.update(data);
+    }
+
+    fn finish(self: Box<Self>) -> Vec<u8> {
+        self.0.finalize().to_be_bytes().to_vec()
     }
 }
 
@@ -219,6 +359,29 @@ pub enum CliHashAlgorithm {
     Sha384,
     #[value(name = "sha512")]
     Sha512,
+    #[value(name = "sha3-224")]
+    Sha3_224,
+    #[value(name = "sha3-256")]
+    Sha3_256,
+    #[value(name = "sha3-384")]
+    Sha3_384,
+    #[value(name = "sha3-512")]
+    Sha3_512,
+    /// BLAKE2b-512.
+    #[value(name = "blake2b")]
+    Blake2b,
+    /// BLAKE3, 256-bit output.
+    #[value(name = "blake3")]
+    Blake3,
+    /// CRC-32/ISO-HDLC (zip, gzip, PNG).
+    #[value(name = "crc32")]
+    Crc32,
+    /// CRC-32C/ISCSI (Castagnoli).
+    #[value(name = "crc32c")]
+    Crc32c,
+    /// CRC-64/XZ (xz, 7-Zip).
+    #[value(name = "crc64")]
+    Crc64,
 }
 
 impl CliHashAlgorithm {
@@ -230,6 +393,15 @@ impl CliHashAlgorithm {
             CliHashAlgorithm::Sha256 => Some(HashAlgorithm::Sha256),
             CliHashAlgorithm::Sha384 => Some(HashAlgorithm::Sha384),
             CliHashAlgorithm::Sha512 => Some(HashAlgorithm::Sha512),
+            CliHashAlgorithm::Sha3_224 => Some(HashAlgorithm::Sha3_224),
+            CliHashAlgorithm::Sha3_256 => Some(HashAlgorithm::Sha3_256),
+            CliHashAlgorithm::Sha3_384 => Some(HashAlgorithm::Sha3_384),
+            CliHashAlgorithm::Sha3_512 => Some(HashAlgorithm::Sha3_512),
+            CliHashAlgorithm::Blake2b => Some(HashAlgorithm::Blake2b),
+            CliHashAlgorithm::Blake3 => Some(HashAlgorithm::Blake3),
+            CliHashAlgorithm::Crc32 => Some(HashAlgorithm::Crc32),
+            CliHashAlgorithm::Crc32c => Some(HashAlgorithm::Crc32c),
+            CliHashAlgorithm::Crc64 => Some(HashAlgorithm::Crc64),
         }
     }
 }
@@ -246,9 +418,12 @@ pub struct Args {
     /// Whether the generated hash should be in uppercase or not.
     #[arg(short, long, num_args = 0..=1, default_value_t = false, default_missing_value = "true", action = clap::ArgAction::Set)]
     uppercase: bool,
-    /// Secret key to use to generate a HMAC hash.
+    /// Secret key to use to generate a HMAC hash (not available for BLAKE3 and the CRCs).
     #[arg(short = 'm', long = "hmac")]
     hmac: Option<String>,
+    /// How the hash is written: hexadecimal or Base64 (CRCs as big-endian bytes).
+    #[arg(short, long, value_enum, ignore_case = true, default_value_t)]
+    encoding: OutputEncoding,
     /// A text or file containing a checksum to verify data integrity.
     #[arg(short, long)]
     checksum: Option<String>,
@@ -284,23 +459,29 @@ pub fn execute(args: &Args) -> CliOutcome {
         return failure(None);
     };
     let secret = args.hmac.as_deref().unwrap_or_default();
-    let hash = if Path::new(&args.input).is_file() {
+    let digest = if Path::new(&args.input).is_file() {
         let Ok(file) = File::open(&args.input) else {
             return failure(Some("Please specify an input text or an input file"));
         };
-        compute_hash(algorithm, secret, file)
+        compute_digest(algorithm, secret, file)
     } else {
         let Ok(input) = cli::read_input_bytes(&args.input) else {
             return failure(Some("Please specify an input text or an input file"));
         };
-        compute_hash(algorithm, secret, input.as_slice())
+        compute_digest(algorithm, secret, input.as_slice())
     };
-    let Ok(hash) = hash else {
-        return failure(None);
+    let digest = match digest {
+        Ok(digest) => digest,
+        Err(e) if e.to_string() == HMAC_NOT_SUPPORTED => {
+            return failure(Some("This algorithm does not support HMAC"));
+        }
+        Err(_) => return failure(None),
     };
+    let hash = encode_digest(&digest, args.encoding, true);
 
     if let Some(checksum) = &args.checksum {
-        let matches = cli::read_input_text(checksum).is_ok_and(|expected| expected.eq_ignore_ascii_case(&hash));
+        let matches =
+            cli::read_input_text(checksum).is_ok_and(|expected| checksums_match(&hash, &expected, args.encoding));
         return CliOutcome {
             exit_code: if matches { 0 } else { -1 },
             stdout: Some(if matches { "OK" } else { "FAILED" }.to_owned()),
@@ -310,7 +491,7 @@ pub fn execute(args: &Args) -> CliOutcome {
 
     CliOutcome {
         exit_code: 0,
-        stdout: Some(apply_casing(hash, args.uppercase)),
+        stdout: Some(encode_digest(&digest, args.encoding, args.uppercase)),
         stderr: None,
     }
 }
@@ -580,6 +761,7 @@ mod tests {
             uppercase: true,
             hmac_secret_key: String::new(),
             checksum: "nope".into(),
+            encoding: OutputEncoding::Hex,
         };
         let by_path = hash(&request(HashInput::Binary(BinaryInput::Path {
             path: test_data("File.txt"),
@@ -608,6 +790,7 @@ mod tests {
             uppercase: false,
             hmac_secret_key: String::new(),
             checksum: "abc".into(),
+            encoding: OutputEncoding::Hex,
         });
         assert!(response.hash.is_empty());
         assert!(response.error.is_some());
@@ -627,8 +810,178 @@ mod tests {
 
     #[test]
     fn verification_needs_both_values() {
-        assert!(verify_checksum("", "abc").is_none());
-        assert!(verify_checksum("abc", "").is_none());
-        assert!(verify_checksum("abc", "ABC").unwrap().matches);
+        assert!(verify_checksum("", "abc", OutputEncoding::Hex).is_none());
+        assert!(verify_checksum("abc", "", OutputEncoding::Hex).is_none());
+        assert!(verify_checksum("abc", "ABC", OutputEncoding::Hex).unwrap().matches);
+    }
+
+    fn hex_of(algorithm: HashAlgorithm, secret: &str, input: &[u8]) -> String {
+        compute_hash(algorithm, secret, input).unwrap().to_ascii_lowercase()
+    }
+
+    /// FIPS 202 examples for "abc" and the empty message (NIST CSRC "SHA3-224/256/384/512" example values),
+    /// cross-checked with Python `hashlib.sha3_*`.
+    #[test]
+    fn sha3_matches_nist_examples() {
+        let cases = [
+            (
+                HashAlgorithm::Sha3_224,
+                "e642824c3f8cf24ad09234ee7d3c766fc9a3a5168d0c94ad73b46fdf",
+                "6b4e03423667dbb73b6e15454f0eb1abd4597f9a1b078e3f5b5a6bc7",
+            ),
+            (
+                HashAlgorithm::Sha3_256,
+                "3a985da74fe225b2045c172d6bd390bd855f086e3e9d525b46bfe24511431532",
+                "a7ffc6f8bf1ed76651c14756a061d662f580ff4de43b49fa82d80a4b80f8434a",
+            ),
+            (
+                HashAlgorithm::Sha3_384,
+                "ec01498288516fc926459f58e2c6ad8df9b473cb0fc08c2596da7cf0e49be4b298d88cea927ac7f539f1edf228376d25",
+                "0c63a75b845e4f7d01107d852e4c2485c51a50aaaa94fc61995e71bbee983a2ac3713831264adb47fb6bd1e058d5f004",
+            ),
+            (
+                HashAlgorithm::Sha3_512,
+                "b751850b1a57168a5693cd924b6b096e08f621827444f70d884f5d0240d2712e10e116e9192af3c91a7ec57647e3934057340b4cf408d5a56592f8274eec53f0",
+                "a69f73cca23a9ac5c8b567dc185a756e97c982164fe25859e0d1dcc1475c80a615b2123af1f5f94c11e3e9402c3ac558f500199d95b6d3e301758586281dcd26",
+            ),
+        ];
+        for (algorithm, abc, empty) in cases {
+            assert_eq!(hex_of(algorithm, "", b"abc"), abc, "{algorithm:?}");
+            assert_eq!(hex_of(algorithm, "", b""), empty, "{algorithm:?}");
+        }
+    }
+
+    /// BLAKE2b-512("abc") from RFC 7693 Appendix A; the empty message from Python `hashlib.blake2b`.
+    #[test]
+    fn blake2b_matches_rfc_7693() {
+        assert_eq!(
+            hex_of(HashAlgorithm::Blake2b, "", b"abc"),
+            "ba80a53f981c4d0d6a2797b69f12f6e94c212f14685ac4b74b12bb6fdbffa2d17d87c5392aab792dc252d5de4533cc9518d38aa8dbf1925ab92386edd4009923"
+        );
+        assert_eq!(
+            hex_of(HashAlgorithm::Blake2b, "", b""),
+            "786a02f742015903c6c6fd852552d272912f4740e15847618a86e217f71f5419d25e1031afee585313896444934eb04b903a685b1448b755d56f701afe9be2ce"
+        );
+    }
+
+    /// Official BLAKE3 test vectors (BLAKE3-team/BLAKE3 `test_vectors/test_vectors.json`, `hash` mode, first
+    /// 32 bytes). The input is the repeating byte sequence 0..=250.
+    #[test]
+    fn blake3_matches_official_test_vectors() {
+        let cases = [
+            (0, "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"),
+            (1, "2d3adedff11b61f14c886e35afa036736dcd87a74d27b5c1510225d0f592e213"),
+            (1023, "10108970eeda3eb932baac1428c7a2163b0e924c9a9e25b35bba72b28f70bd11"),
+            (1024, "42214739f095a406f3fc83deb889744ac00df831c10daa55189b5d121c855af7"),
+            (1025, "d00278ae47eb27b34faecf67b4fe263f82d5412916c1ffd97c8cb7fb814b8444"),
+            (8192, "aae792484c8efe4f19e2ca7d371d8c467ffb10748d8a5a1ae579948f718a2a63"),
+            (
+                31744,
+                "62b6960e1a44bcc1eb1a611a8d6235b6b4b78f32e7abc4fb4c6cdcce94895c47",
+            ),
+        ];
+        for (length, expected) in cases {
+            let input: Vec<u8> = (0..length).map(|i| (i % 251) as u8).collect();
+            assert_eq!(hex_of(HashAlgorithm::Blake3, "", &input), expected, "length {length}");
+        }
+    }
+
+    /// Check values (CRC of the ASCII string "123456789") from the CRC RevEng catalogue:
+    /// CRC-32/ISO-HDLC cbf43926, CRC-32/ISCSI e3069283, CRC-64/XZ 995dc9bbdf1939fa.
+    #[test]
+    fn crcs_match_catalogue_check_values() {
+        assert_eq!(hex_of(HashAlgorithm::Crc32, "", b"123456789"), "cbf43926");
+        assert_eq!(hex_of(HashAlgorithm::Crc32c, "", b"123456789"), "e3069283");
+        assert_eq!(hex_of(HashAlgorithm::Crc64, "", b"123456789"), "995dc9bbdf1939fa");
+    }
+
+    /// Python `hmac.new(b"key", message, "sha3_256")` and `hmac.new(b"key", message, hashlib.blake2b)`.
+    #[test]
+    fn hmac_with_sha3_and_blake2b() {
+        let message = b"The quick brown fox jumps over the lazy dog";
+        assert_eq!(
+            hex_of(HashAlgorithm::Sha3_256, "key", message),
+            "8c6e0683409427f8931711b10ca92a506eb1fafa48fadd66d76126f47ac2c333"
+        );
+        assert_eq!(
+            hex_of(HashAlgorithm::Blake2b, "key", message),
+            "92294f92c0dfb9b00ec9ae8bd94d7e7d8a036b885a499f149dfe2fd2199394aaaf6b8894a1730cccb2cd050f9bcf5062a38b51b0dab33207f8ef35ae2c9df51b"
+        );
+    }
+
+    #[test]
+    fn hmac_is_refused_for_blake3_and_crcs() {
+        for algorithm in [
+            HashAlgorithm::Blake3,
+            HashAlgorithm::Crc32,
+            HashAlgorithm::Crc32c,
+            HashAlgorithm::Crc64,
+        ] {
+            let error = compute_hash(algorithm, "key", b"x".as_slice()).unwrap_err();
+            assert_eq!(error.to_string(), HMAC_NOT_SUPPORTED);
+        }
+    }
+
+    /// Python `base64.b64encode(hashlib.md5(b"Hello").digest())` and of `zlib.crc32(b"123456789")` in big-endian.
+    #[test]
+    fn gui_base64_output_is_exact_and_verified_case_sensitively() {
+        let response = invoke(
+            "hash",
+            serde_json::json!({
+                "input": {"text": "Hello"},
+                "algorithm": "md5",
+                "uppercase": true,
+                "encoding": "base64",
+                "checksum": "ixqZU8RhEpaoJ6v4xHgE1w==",
+            }),
+        )
+        .unwrap();
+        assert_eq!(response["hash"], "ixqZU8RhEpaoJ6v4xHgE1w==");
+        assert_eq!(response["verification"]["matches"], true);
+
+        let response = invoke(
+            "verify",
+            serde_json::json!({"hash": "ixqZU8RhEpaoJ6v4xHgE1w==", "checksum": "IXQZU8RHEPAOJ6V4XHGE1W==", "encoding": "base64"}),
+        )
+        .unwrap();
+        assert_eq!(response["verification"]["matches"], false);
+
+        let response = invoke(
+            "hash",
+            serde_json::json!({"input": {"text": "123456789"}, "algorithm": "crc32", "encoding": "base64"}),
+        )
+        .unwrap();
+        assert_eq!(response["hash"], "y/Q5Jg==");
+    }
+
+    #[test]
+    fn gui_reports_hmac_not_supported() {
+        let response = invoke(
+            "hash",
+            serde_json::json!({"input": {"text": "x"}, "algorithm": "blake3", "hmacSecretKey": "k"}),
+        )
+        .unwrap();
+        assert_eq!(response["hash"], "");
+        assert_eq!(response["error"], HMAC_NOT_SUPPORTED);
+    }
+
+    #[test]
+    fn cli_new_algorithms_and_encoding() {
+        let outcome = execute_cli(&["-i", "123456789", "-a", "crc32c"]);
+        assert_eq!(outcome.stdout.as_deref(), Some("e3069283"));
+        let outcome = execute_cli(&["-i", "abc", "-a", "sha3-256", "-u"]);
+        assert_eq!(
+            outcome.stdout.as_deref(),
+            Some("3A985DA74FE225B2045C172D6BD390BD855F086E3E9D525B46BFE24511431532")
+        );
+        let outcome = execute_cli(&["-i", "Hello", "--encoding", "base64", "-u"]);
+        assert_eq!(outcome.stdout.as_deref(), Some("ixqZU8RhEpaoJ6v4xHgE1w=="));
+        let outcome = execute_cli(&["-i", "Hello", "-e", "base64", "-c", "ixqZU8RhEpaoJ6v4xHgE1w=="]);
+        assert_eq!(outcome.stdout.as_deref(), Some("OK"));
+        let outcome = execute_cli(&["-i", "Hello", "-e", "base64", "-c", "IXQZU8RHEPAOJ6V4XHGE1W=="]);
+        assert_eq!(outcome.stdout.as_deref(), Some("FAILED"));
+        let outcome = execute_cli(&["-i", "x", "-a", "blake3", "-m", "k"]);
+        assert_eq!(outcome.exit_code, -1);
+        assert!(outcome.stderr.is_some());
     }
 }

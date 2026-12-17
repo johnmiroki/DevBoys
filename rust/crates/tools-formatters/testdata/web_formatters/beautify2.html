@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Shop</title>
+<style>
+.price{color:green}
+</style>
+</head>
+<body>
+<ul class="items"><li><a href="/a">First</a></li><li><a href="/b">Second</a></li></ul>
+<script>
+function total(items){return items.reduce(function(sum,item){return sum+item.price},0)}
+</script>
+</body>
+</html>

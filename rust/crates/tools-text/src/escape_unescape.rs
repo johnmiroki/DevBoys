@@ -6,6 +6,8 @@ use devtoys_api::{
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::json_string::{self, JsonStringError};
+
 pub const ENTRY: ToolEntry = ToolEntry {
     info: ToolInfo {
         id: "EscapeUnescape",
@@ -30,20 +32,80 @@ pub struct ConvertRequest {
     pub input: String,
     /// `encode` escapes, `decode` unescapes.
     pub conversion: EncodingConversion,
+    #[serde(default)]
+    pub mode: EscapeMode,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, clap::ValueEnum)]
+#[serde(rename_all = "camelCase")]
+pub enum EscapeMode {
+    /// Escapes the characters that break a string literal, as the original tool does.
+    #[default]
+    Text,
+    /// Turns a JSON document into a JSON string literal (`JSON.stringify`) and back (`JSON.parse`).
+    #[value(name = "jsonString", alias = "JsonString")]
+    JsonString,
 }
 
 #[derive(Debug, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct ConvertResponse {
     pub output: String,
+    /// `InvalidJsonDocument` or `InvalidJsonString` when the JSON mode cannot read the input.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub message_key: Option<&'static str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub message: Option<String>,
 }
 
+pub const INVALID_JSON_DOCUMENT: &str = "InvalidJsonDocument";
+pub const INVALID_JSON_STRING: &str = "InvalidJsonString";
+
 pub fn convert(request: &ConvertRequest) -> ConvertResponse {
-    let output = match request.conversion {
-        EncodingConversion::Encode => escape(&request.input),
-        EncodingConversion::Decode => unescape(&request.input).unwrap_or_default(),
-    };
-    ConvertResponse { output }
+    match request.mode {
+        EscapeMode::Text => ConvertResponse {
+            output: match request.conversion {
+                EncodingConversion::Encode => escape(&request.input),
+                EncodingConversion::Decode => unescape(&request.input).unwrap_or_default(),
+            },
+            message_key: None,
+            message: None,
+        },
+        EscapeMode::JsonString if request.input.trim().is_empty() => ConvertResponse {
+            output: String::new(),
+            message_key: None,
+            message: None,
+        },
+        EscapeMode::JsonString => match convert_json(&request.input, request.conversion) {
+            Ok(output) => ConvertResponse {
+                output,
+                message_key: None,
+                message: None,
+            },
+            Err(error) => {
+                let (key, message) = json_error(error);
+                ConvertResponse {
+                    output: String::new(),
+                    message_key: Some(key),
+                    message: Some(message),
+                }
+            }
+        },
+    }
+}
+
+fn convert_json(input: &str, conversion: EncodingConversion) -> Result<String, JsonStringError> {
+    match conversion {
+        EncodingConversion::Encode => json_string::stringify(input),
+        EncodingConversion::Decode => json_string::parse(input),
+    }
+}
+
+fn json_error(error: JsonStringError) -> (&'static str, String) {
+    match error {
+        JsonStringError::InvalidDocument(message) => (INVALID_JSON_DOCUMENT, message),
+        JsonStringError::InvalidLiteral(message) => (INVALID_JSON_STRING, message),
+    }
 }
 
 const ESCAPES: [(char, char); 7] = [
@@ -121,10 +183,25 @@ pub struct Args {
     /// Whether to escape (encode) or unescape (decode) the input text.
     #[arg(short, long, value_enum, default_value_t, ignore_case = true)]
     conversion: EncodingConversion,
+    /// 'text' escapes string characters; 'jsonString' turns a JSON document into a JSON string literal and back.
+    #[arg(short, long, value_enum, default_value_t, ignore_case = true)]
+    mode: EscapeMode,
 }
 
 pub fn run(args: Args) -> anyhow::Result<i32> {
     let input = cli::read_input_text(&args.input)?;
+    if args.mode == EscapeMode::JsonString {
+        return match convert_json(&input, args.conversion) {
+            Ok(output) => {
+                cli::write_output_text(&output, args.output_file.as_deref())?;
+                Ok(0)
+            }
+            Err(error) => {
+                eprintln!("{}", json_error(error).1);
+                Ok(-1)
+            }
+        };
+    }
     let output = match args.conversion {
         EncodingConversion::Encode => Some(escape(&input)),
         EncodingConversion::Decode => unescape(&input),
@@ -177,16 +254,19 @@ mod tests {
         let escaped = convert(&ConvertRequest {
             input: "hello\rworld".into(),
             conversion: EncodingConversion::Encode,
+            mode: EscapeMode::Text,
         });
         assert_eq!(escaped.output, "hello\\rworld");
         let unescaped = convert(&ConvertRequest {
             input: escaped.output,
             conversion: EncodingConversion::Decode,
+            mode: EscapeMode::Text,
         });
         assert_eq!(unescaped.output, "hello\rworld");
         let escaped = convert(&ConvertRequest {
             input: "hello\rworld\r".into(),
             conversion: EncodingConversion::Encode,
+            mode: EscapeMode::Text,
         });
         assert_eq!(escaped.output, "hello\\rworld\\r");
     }
@@ -219,6 +299,45 @@ mod tests {
         assert_eq!(response, serde_json::json!({"output": ""}));
     }
 
+    /// Expected outputs are node 22's `JSON.stringify(JSON.stringify(JSON.parse(input)))` and
+    /// `JSON.stringify(JSON.parse(JSON.parse(output)), null, 2)`.
+    #[test]
+    fn invoke_converts_json_documents_to_string_literals_and_back() {
+        let response = invoke(
+            "convert",
+            serde_json::json!({"input": "{\"test\": \"123\"}", "conversion": "encode", "mode": "jsonString"}),
+        )
+        .unwrap();
+        assert_eq!(
+            response,
+            serde_json::json!({"output": "\"{\\\"test\\\":\\\"123\\\"}\""})
+        );
+        let response = invoke(
+            "convert",
+            serde_json::json!({"input": "\"{\\\"test\\\":\\\"123\\\"}\"", "conversion": "decode", "mode": "jsonString"}),
+        )
+        .unwrap();
+        assert_eq!(response, serde_json::json!({"output": "{\n  \"test\": \"123\"\n}"}));
+    }
+
+    #[test]
+    fn invoke_reports_invalid_json() {
+        let response = invoke(
+            "convert",
+            serde_json::json!({"input": "{test: 1}", "conversion": "encode", "mode": "jsonString"}),
+        )
+        .unwrap();
+        assert_eq!(response["output"], "");
+        assert_eq!(response["messageKey"], INVALID_JSON_DOCUMENT);
+        assert!(response["message"].as_str().unwrap().contains("line 1"));
+        let response = invoke(
+            "convert",
+            serde_json::json!({"input": "\"open", "conversion": "decode", "mode": "jsonString"}),
+        )
+        .unwrap();
+        assert_eq!(response["messageKey"], INVALID_JSON_STRING);
+    }
+
     #[test]
     fn cli_accepts_original_conversion_names() {
         use clap::Parser;
@@ -233,6 +352,9 @@ mod tests {
         assert_eq!(cli.args.conversion, EncodingConversion::Decode);
         let cli = Cli::try_parse_from(["esc", "--input", "x"]).unwrap();
         assert_eq!(cli.args.conversion, EncodingConversion::Encode);
+        assert_eq!(cli.args.mode, EscapeMode::Text);
+        let cli = Cli::try_parse_from(["esc", "-i", "x", "-m", "jsonString"]).unwrap();
+        assert_eq!(cli.args.mode, EscapeMode::JsonString);
     }
 
     #[test]

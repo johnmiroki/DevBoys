@@ -1,5 +1,6 @@
-use devtoys_api::{Icon, ToolEntry, ToolInfo, ToolResult, call, data_types, unknown_operation};
+use devtoys_api::{Icon, ToolEntry, ToolInfo, ToolResult, call, cli, data_types, unknown_operation};
 use std::ops::Range;
+use std::path::PathBuf;
 
 use fancy_regex::{Assertion, Expr, LookAround, Regex, RegexBuilder};
 use serde::{Deserialize, Serialize};
@@ -597,9 +598,127 @@ impl Utf16Offsets {
     }
 }
 
+/// Match a .NET-flavoured regular expression against text and print the matches with their groups as JSON.
+#[derive(Debug, clap::Args)]
+pub struct Args {
+    /// The regular expression (.NET syntax), taken literally.
+    #[arg(short, long, required = true)]
+    pattern: String,
+    /// The text to search, or a path to a file holding it ('-' reads stdin).
+    #[arg(short, long, required = true)]
+    text: String,
+    /// Report only the first match.
+    #[arg(long = "firstOnly", action = clap::ArgAction::SetTrue)]
+    first_only: bool,
+    /// Case-insensitive matching (RegexOptions.IgnoreCase).
+    #[arg(long = "ignoreCase", action = clap::ArgAction::SetTrue)]
+    ignore_case: bool,
+    /// '^' and '$' match at line breaks (RegexOptions.Multiline).
+    #[arg(long, action = clap::ArgAction::SetTrue)]
+    multiline: bool,
+    /// '.' also matches a line break (RegexOptions.Singleline).
+    #[arg(long, action = clap::ArgAction::SetTrue)]
+    singleline: bool,
+    /// Ignore unescaped whitespace and allow '#' comments in the pattern (RegexOptions.IgnorePatternWhitespace).
+    #[arg(long = "ignoreWhitespace", action = clap::ArgAction::SetTrue)]
+    ignore_whitespace: bool,
+    /// Search from the end of the text to its start (RegexOptions.RightToLeft).
+    #[arg(long = "rightToLeft", action = clap::ArgAction::SetTrue)]
+    right_to_left: bool,
+    /// ECMAScript-compliant behaviour: ASCII-only \w \d \s (RegexOptions.ECMAScript).
+    #[arg(long = "ecmaScript", action = clap::ArgAction::SetTrue)]
+    ecma_script: bool,
+    /// Ignore cultural differences in casing (RegexOptions.CultureInvariant).
+    #[arg(long = "cultureInvariant", action = clap::ArgAction::SetTrue)]
+    culture_invariant: bool,
+    /// Path to the output file. Prints to stdout when omitted.
+    #[arg(short = 'o', long = "outputFile")]
+    output_file: Option<PathBuf>,
+}
+
+/// A match of the CLI's JSON output. `index` and `length` count UTF-16 code units, like .NET's `Capture.Index`.
+#[derive(Debug, Serialize, PartialEq)]
+pub struct CliMatch {
+    pub index: usize,
+    pub length: usize,
+    pub value: String,
+    pub groups: Vec<CliGroup>,
+}
+
+/// A participating, non-empty group; `name` is its number or its name as .NET numbers groups.
+#[derive(Debug, Serialize, PartialEq)]
+pub struct CliGroup {
+    pub name: String,
+    pub index: usize,
+    pub length: usize,
+    pub value: String,
+}
+
+/// Groups the tester's rows into matches. Empty matches and empty groups are left out, as in the GUI.
+pub fn cli_matches(rows: Vec<MatchRow>) -> Vec<CliMatch> {
+    let mut matches: Vec<CliMatch> = Vec::new();
+    for row in rows {
+        match (row.kind, matches.last_mut()) {
+            (RowKind::Group, Some(last)) => last.groups.push(CliGroup {
+                name: row.name,
+                index: row.start,
+                length: row.end - row.start,
+                value: row.value,
+            }),
+            _ => matches.push(CliMatch {
+                index: row.start,
+                length: row.end - row.start,
+                value: row.value,
+                groups: Vec::new(),
+            }),
+        }
+    }
+    matches
+}
+
+/// Prints the matches as compact JSON; exits with -1 only when the pattern is invalid.
+pub fn run(args: Args) -> anyhow::Result<i32> {
+    let response = run_match(&MatchRequest {
+        pattern: args.pattern,
+        text: cli::read_input_text(&args.text)?,
+        all_matches: !args.first_only,
+        ecma_script: args.ecma_script,
+        culture_invariant: args.culture_invariant,
+        ignore_case: args.ignore_case,
+        ignore_whitespace: args.ignore_whitespace,
+        singleline: args.singleline,
+        multiline: args.multiline,
+        right_to_left: args.right_to_left,
+    });
+    if let Some(error) = response.error {
+        eprintln!("{error}");
+        return Ok(-1);
+    }
+    let matches = cli_matches(response.rows);
+    cli::write_output_text(&serde_json::to_string(&matches)?, args.output_file.as_deref())?;
+    Ok(0)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cli_output_nests_groups_in_their_match() {
+        let response = run_match(&request(r"(\d+)-(?<word>[a-z]+)", "12-ab 345-cd"));
+        let json = serde_json::to_value(cli_matches(response.rows)).unwrap();
+        assert_eq!(
+            json,
+            serde_json::json!([
+                {"index": 0, "length": 5, "value": "12-ab", "groups": [
+                    {"name": "1", "index": 0, "length": 2, "value": "12"},
+                    {"name": "word", "index": 3, "length": 2, "value": "ab"}]},
+                {"index": 6, "length": 6, "value": "345-cd", "groups": [
+                    {"name": "1", "index": 6, "length": 3, "value": "345"},
+                    {"name": "word", "index": 10, "length": 2, "value": "cd"}]}
+            ])
+        );
+    }
 
     fn request(pattern: &str, text: &str) -> MatchRequest {
         MatchRequest {

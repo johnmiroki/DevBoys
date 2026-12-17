@@ -45,6 +45,8 @@ export function FormatterLayout({
   onInputChange,
   outputTitle,
   output,
+  outputView,
+  footer,
 }: {
   configurationTitle: string;
   settings: ReactNode;
@@ -54,6 +56,10 @@ export function FormatterLayout({
   onInputChange: (value: string) => void;
   outputTitle: string;
   output: string;
+  /** Shown in place of the output editor. */
+  outputView?: ReactNode;
+  /** Shown under the editors, for example validation errors. */
+  footer?: ReactNode;
 }) {
   return (
     <Stack gap={12} style={{ height: '100%' }}>
@@ -64,9 +70,10 @@ export function FormatterLayout({
       <div className="fill">
         <SplitView
           first={<TextEditor title={inputTitle} value={input} onChange={onInputChange} language={language} extendable={false} />}
-          second={<TextEditor title={outputTitle} value={output} language={language} readOnly />}
+          second={outputView ?? <TextEditor title={outputTitle} value={output} language={language} readOnly />}
         />
       </div>
+      {footer}
     </Stack>
   );
 }

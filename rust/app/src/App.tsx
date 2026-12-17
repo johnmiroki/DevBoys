@@ -127,7 +127,7 @@ function Shell() {
         )}
         {!compactOverlay && !navigationCollapsed && <Sidebar route={route} navigate={navigate} detected={detected} />}
         <main className="content">
-          {route.kind === 'all' && <AllToolsPage onOpen={openTool} detected={detected} version={version} />}
+          {route.kind === 'all' && <AllToolsPage onOpen={openTool} onOpenSettings={() => navigate({ kind: 'settings' })} detected={detected} version={version} />}
           {route.kind === 'favorites' && <FavoritesPage onOpen={openTool} />}
           {route.kind === 'group' && <GroupPage groupId={route.id} onOpen={openTool} detected={detected} />}
           {route.kind === 'search' && <SearchPage query={route.query} onOpen={openTool} />}

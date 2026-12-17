@@ -21,3 +21,8 @@ pub const TEXT: &str = "Text";
 pub const XML: &str = "Xml";
 pub const XSD: &str = "Xsd";
 pub const YAML: &str = "Yaml";
+
+// Data types DevToys does not have.
+pub const CRON_EXPRESSION: &str = "CronExpression";
+pub const IP_NETWORK: &str = "IpNetwork";
+pub const JSON_WEB_TOKEN: &str = "JsonWebToken";

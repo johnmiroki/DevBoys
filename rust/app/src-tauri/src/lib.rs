@@ -69,6 +69,31 @@ fn log_frontend(level: String, message: String) {
     eprintln!("[frontend {level}] {message}");
 }
 
+/// How an MCP client starts this app as an MCP server, and the i18n key of a warning when that command will not last.
+#[derive(serde::Serialize)]
+struct McpServer {
+    command: String,
+    args: [&'static str; 1],
+    warning: Option<&'static str>,
+}
+
+#[tauri::command]
+fn mcp_server() -> Result<McpServer, String> {
+    // An AppImage runs from a mount point that disappears when it exits; APPIMAGE names the file itself.
+    let command = match std::env::var_os("APPIMAGE") {
+        Some(appimage) => std::path::PathBuf::from(appimage),
+        None => std::env::current_exe().map_err(|error| error.to_string())?,
+    };
+    let command = command.to_string_lossy().into_owned();
+    // macOS runs a downloaded app that was not moved from a random read-only copy (App Translocation).
+    let warning = command.contains("/AppTranslocation/").then_some("McpTranslocated");
+    Ok(McpServer {
+        command,
+        args: ["mcp"],
+        warning,
+    })
+}
+
 #[tauri::command]
 fn app_version() -> &'static str {
     env!("CARGO_PKG_VERSION")
@@ -96,6 +121,7 @@ pub fn run() {
             write_text_file,
             write_binary_file,
             app_version,
+            mcp_server,
             log_frontend,
         ])
         .run(tauri::generate_context!())

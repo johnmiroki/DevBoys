@@ -38,10 +38,46 @@ mod tests {
 
     use super::*;
 
+    const DEVTOYS_TOOLS: [&str; 30] = [
+        "Base64ImageEncoderDecoder",
+        "Base64TextEncoderDecoder",
+        "CertificateDecoder",
+        "ColorBlindnessSimulator",
+        "CronParser",
+        "DateConverter",
+        "EscapeUnescape",
+        "GZipEncoderDecoder",
+        "HashAndChecksumGenerator",
+        "HtmlEncoderDecoder",
+        "ImageConverter",
+        "JSONPathTester",
+        "JsonFormatter",
+        "JsonTableConverter",
+        "JsonWebTokenEncoderDecoder",
+        "JsonYamlConverter",
+        "ListCompare",
+        "LoremIpsumGenerator",
+        "MarkdownPreview",
+        "NumberBaseConverter",
+        "PasswordGenerator",
+        "QRCodeEncoderDecoder",
+        "RegExTester",
+        "SqlFormatter",
+        "TextAnalyzerAndUtilities",
+        "TextCompare",
+        "UUIDGenerator",
+        "UrlEncoderDecoder",
+        "XMLTester",
+        "XmlFormatter",
+    ];
+
     #[test]
-    fn registry_has_all_thirty_tools_with_unique_ids() {
+    fn registry_has_the_devtoys_tools_and_unique_ids() {
         let ids: HashSet<_> = tools().map(|tool| tool.info.id).collect();
-        assert_eq!(ids.len(), 30);
+        assert_eq!(ids.len(), tools().count(), "duplicate tool ids");
+        for id in DEVTOYS_TOOLS {
+            assert!(ids.contains(id), "{id} is missing");
+        }
     }
 
     #[test]

@@ -1,0 +1,9 @@
+Exception in thread "main" java.lang.IllegalStateException: cannot load
+	at com.acme.App.load(App.java:4)
+	at java.base/java.lang.Iterable.forEach(Iterable.java:75)
+	at com.acme.App.main(App.java:5)
+Caused by: java.lang.NumberFormatException: For input string: "x"
+	at java.base/java.lang.NumberFormatException.forInputString(NumberFormatException.java:67)
+	at java.base/java.lang.Integer.parseInt(Integer.java:662)
+	at java.base/java.lang.Integer.parseInt(Integer.java:778)
+	... 3 more

@@ -7,7 +7,7 @@ use devtoys_api::{BinaryInput, Icon, ToolEntry, ToolError, ToolInfo, ToolResult,
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::codec::{self, ImageFileFormat};
+use crate::codec::{self, ImageFileFormat, SvgSize};
 
 pub const ENTRY: ToolEntry = ToolEntry {
     info: ToolInfo {
@@ -64,6 +64,29 @@ pub struct ConvertRequest {
     pub format: ImageFileFormat,
     /// Writes the result to this file instead of returning it.
     pub output_path: Option<String>,
+    #[serde(flatten)]
+    pub options: ConvertOptions,
+}
+
+#[derive(Debug, Clone, Copy, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ConvertOptions {
+    /// For ICO output: pack the standard sizes 16 to 256 into the file instead of one frame at the source size.
+    pub ico_all_sizes: bool,
+    pub svg_width: Option<u32>,
+    pub svg_height: Option<u32>,
+}
+
+impl ConvertOptions {
+    /// A multi-size icon from an SVG without an explicit size is rasterized at its largest frame.
+    fn svg_size(&self, format: ImageFileFormat) -> SvgSize {
+        let all_icon_sizes = format == ImageFileFormat::Ico && self.ico_all_sizes;
+        SvgSize {
+            width: self.svg_width,
+            height: self.svg_height,
+            longest_side: all_icon_sizes.then_some(256),
+        }
+    }
 }
 
 #[derive(Debug, Serialize, PartialEq)]
@@ -81,6 +104,8 @@ pub struct SaveAllRequest {
     pub items: Vec<SaveAllItem>,
     pub format: ImageFileFormat,
     pub output_directory: String,
+    #[serde(flatten)]
+    pub options: ConvertOptions,
 }
 
 #[derive(Debug, Deserialize)]
@@ -124,7 +149,7 @@ pub fn humanize_file_size(size: u64) -> DisplaySize {
 }
 
 pub fn convert(request: &ConvertRequest) -> ToolResult<ConvertResponse> {
-    let bytes = convert_input(&request.input, request.format)?;
+    let bytes = convert_input(&request.input, request.format, &request.options)?;
     let size = bytes.len() as u64;
     match &request.output_path {
         Some(path) => {
@@ -150,7 +175,7 @@ pub fn save_all(request: &SaveAllRequest) -> ToolResult<SaveAllResponse> {
         .iter()
         .map(|item| {
             let path = directory.join(output_file_name(Path::new(&item.file_name), request.format));
-            let bytes = convert_input(&item.input, request.format)?;
+            let bytes = convert_input(&item.input, request.format, &request.options)?;
             std::fs::write(&path, bytes).map_err(|e| ToolError::Failed(format!("{}: {e}", path.display())))?;
             Ok(path.to_string_lossy().into_owned())
         })
@@ -158,13 +183,25 @@ pub fn save_all(request: &SaveAllRequest) -> ToolResult<SaveAllResponse> {
     Ok(SaveAllResponse { output_paths })
 }
 
-fn convert_input(input: &BinaryInput, format: ImageFileFormat) -> ToolResult<Vec<u8>> {
+fn convert_input(input: &BinaryInput, format: ImageFileFormat, options: &ConvertOptions) -> ToolResult<Vec<u8>> {
     let path_hint = match input {
         BinaryInput::Path { path } => Some(Path::new(path)),
         BinaryInput::Base64 { .. } => None,
     };
-    let image = codec::decode(&input.read()?, path_hint).map_err(ToolError::Failed)?;
-    codec::encode(&image, format).map_err(ToolError::Failed)
+    convert_bytes(&input.read()?, path_hint, format, options).map_err(ToolError::Failed)
+}
+
+fn convert_bytes(
+    bytes: &[u8],
+    path_hint: Option<&Path>,
+    format: ImageFileFormat,
+    options: &ConvertOptions,
+) -> Result<Vec<u8>, String> {
+    let image = codec::decode_with_svg_size(bytes, path_hint, options.svg_size(format))?;
+    if format == ImageFileFormat::Ico && options.ico_all_sizes {
+        return codec::encode_ico_sizes(&image, &codec::ICO_STANDARD_SIZES);
+    }
+    codec::encode(&image, format)
 }
 
 pub fn output_file_name(input: &Path, format: ImageFileFormat) -> String {
@@ -175,23 +212,44 @@ pub fn output_file_name(input: &Path, format: ImageFileFormat) -> String {
     )
 }
 
-/// Lossless image converter.
+/// Convert image files (BMP, ICO, JPEG, PBM, PNG, SVG, TGA, TIFF, WebP) to another format; prints the written paths.
 #[derive(Debug, clap::Args)]
 pub struct Args {
-    /// A set of image file paths or directories that contain images to convert.
+    /// Absolute paths of image files, or of directories whose images (not recursive) to convert.
     #[arg(short, long, num_args = 1.., required = true)]
     input: Vec<PathBuf>,
     /// The format to convert images to.
     #[arg(short = 't', long = "type", value_enum, ignore_case = true)]
     format: ImageFileFormat,
-    /// Directory where the result should be saved, or a single file path, if the input is also a single file path.
+    /// Absolute path of the directory to write to, or of the output file when the input is a single file. Defaults
+    /// to each input's directory.
     #[arg(short, long)]
     output: Option<PathBuf>,
+    /// For ICO output, pack the sizes 16, 32, 48, 64, 128 and 256 into each file instead of one frame at the source
+    /// size.
+    #[arg(long = "icoAllSizes", action = clap::ArgAction::SetTrue)]
+    ico_all_sizes: bool,
+    /// Width in pixels to rasterize SVG inputs at. Alone, the height follows the SVG's aspect ratio.
+    #[arg(long = "svgWidth", value_parser = clap::value_parser!(u32).range(1..=codec::MAX_DIMENSION as i64))]
+    svg_width: Option<u32>,
+    /// Height in pixels to rasterize SVG inputs at. Alone, the width follows the SVG's aspect ratio.
+    #[arg(long = "svgHeight", value_parser = clap::value_parser!(u32).range(1..=codec::MAX_DIMENSION as i64))]
+    svg_height: Option<u32>,
 }
 
 pub fn run(args: Args) -> anyhow::Result<i32> {
-    match convert_paths(&args.input, args.format, args.output.as_deref()) {
-        Ok(_) => Ok(0),
+    let options = ConvertOptions {
+        ico_all_sizes: args.ico_all_sizes,
+        svg_width: args.svg_width,
+        svg_height: args.svg_height,
+    };
+    match convert_paths(&args.input, args.format, args.output.as_deref(), &options) {
+        Ok(written) => {
+            for path in written {
+                println!("{}", path.display());
+            }
+            Ok(0)
+        }
         Err(error) => {
             eprintln!("{error:#}");
             Ok(-1)
@@ -201,7 +259,12 @@ pub fn run(args: Args) -> anyhow::Result<i32> {
 
 /// Directories are scanned without recursion and files with an unsupported extension are skipped.
 /// An output path that is not an existing directory is a file, allowed only for a single input file.
-fn convert_paths(inputs: &[PathBuf], format: ImageFileFormat, output: Option<&Path>) -> anyhow::Result<Vec<PathBuf>> {
+fn convert_paths(
+    inputs: &[PathBuf],
+    format: ImageFileFormat,
+    output: Option<&Path>,
+    options: &ConvertOptions,
+) -> anyhow::Result<Vec<PathBuf>> {
     let output_file = output.filter(|path| !path.is_dir());
     if output_file.is_some() && (inputs.len() > 1 || inputs.iter().any(|input| input.is_dir())) {
         anyhow::bail!("Output must be a directory when passing more than one file as input.");
@@ -220,23 +283,22 @@ fn convert_paths(inputs: &[PathBuf], format: ImageFileFormat, output: Option<&Pa
         } else {
             vec![input.clone()]
         };
-        for file in files.into_iter().filter(|file| codec::is_supported_file(file)) {
+        for file in files.into_iter().filter(|file| codec::is_input_file(file)) {
             let destination = match (output_file, output) {
                 (Some(path), _) => path.to_path_buf(),
                 (None, Some(directory)) => directory.join(output_file_name(&file, format)),
                 (None, None) => file.with_file_name(output_file_name(&file, format)),
             };
-            convert_file(&file, &destination, format)?;
+            convert_file(&file, &destination, format, options)?;
             written.push(destination);
         }
     }
     Ok(written)
 }
 
-fn convert_file(input: &Path, output: &Path, format: ImageFileFormat) -> anyhow::Result<()> {
+fn convert_file(input: &Path, output: &Path, format: ImageFileFormat, options: &ConvertOptions) -> anyhow::Result<()> {
     let bytes = std::fs::read(input).with_context(|| format!("cannot read '{}'", input.display()))?;
-    let image = codec::decode(&bytes, Some(input)).map_err(anyhow::Error::msg)?;
-    let encoded = codec::encode(&image, format).map_err(anyhow::Error::msg)?;
+    let encoded = convert_bytes(&bytes, Some(input), format, options).map_err(anyhow::Error::msg)?;
     std::fs::write(output, encoded).with_context(|| format!("cannot write '{}'", output.display()))
 }
 
@@ -320,6 +382,7 @@ mod tests {
             },
             format: ImageFileFormat::Jpeg,
             output_path: Some(output.to_string_lossy().into_owned()),
+            options: ConvertOptions::default(),
         })
         .unwrap();
         assert!(response.base64.is_none());
@@ -356,6 +419,7 @@ mod tests {
             ],
             format: ImageFileFormat::Tga,
             output_directory: directory.0.to_string_lossy().into_owned(),
+            options: ConvertOptions::default(),
         })
         .unwrap();
         let names: Vec<_> = response
@@ -388,7 +452,13 @@ mod tests {
         write_sample(&directory.0.join("b.jpg"), ImageFileFormat::Jpeg);
         std::fs::write(directory.0.join("notes.txt"), "not an image").unwrap();
 
-        let written = convert_paths(std::slice::from_ref(&directory.0), ImageFileFormat::Bmp, None).unwrap();
+        let written = convert_paths(
+            std::slice::from_ref(&directory.0),
+            ImageFileFormat::Bmp,
+            None,
+            &ConvertOptions::default(),
+        )
+        .unwrap();
         let names: Vec<_> = written
             .iter()
             .map(|p| p.file_name().unwrap().to_string_lossy().into_owned())
@@ -404,12 +474,24 @@ mod tests {
         write_sample(&input, ImageFileFormat::Webp);
 
         let target = directory.0.join("renamed.pbm");
-        convert_paths(std::slice::from_ref(&input), ImageFileFormat::Pbm, Some(&target)).unwrap();
+        convert_paths(
+            std::slice::from_ref(&input),
+            ImageFileFormat::Pbm,
+            Some(&target),
+            &ConvertOptions::default(),
+        )
+        .unwrap();
         assert!(std::fs::read(&target).unwrap().starts_with(b"P2"));
 
         let out = directory.0.join("out");
         std::fs::create_dir(&out).unwrap();
-        let written = convert_paths(std::slice::from_ref(&input), ImageFileFormat::Png, Some(&out)).unwrap();
+        let written = convert_paths(
+            std::slice::from_ref(&input),
+            ImageFileFormat::Png,
+            Some(&out),
+            &ConvertOptions::default(),
+        )
+        .unwrap();
         assert_eq!(written, [out.join("photo.png")]);
     }
 
@@ -420,10 +502,55 @@ mod tests {
         for input in &inputs {
             write_sample(input, ImageFileFormat::Png);
         }
-        let error = convert_paths(&inputs, ImageFileFormat::Bmp, Some(&directory.0.join("x.bmp"))).unwrap_err();
+        let error = convert_paths(
+            &inputs,
+            ImageFileFormat::Bmp,
+            Some(&directory.0.join("x.bmp")),
+            &ConvertOptions::default(),
+        )
+        .unwrap_err();
         assert_eq!(
             error.to_string(),
             "Output must be a directory when passing more than one file as input."
         );
+    }
+
+    #[test]
+    fn converts_svg_to_a_multi_size_icon() {
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 1"><rect width="2" height="1" fill="#00f"/></svg>"##;
+        let response = invoke(
+            "convert",
+            serde_json::json!({"input": {"base64": STANDARD.encode(svg)}, "format": "ico", "icoAllSizes": true}),
+        )
+        .unwrap();
+        let bytes = STANDARD.decode(response["base64"].as_str().unwrap()).unwrap();
+        assert_eq!(u16::from_le_bytes([bytes[4], bytes[5]]), 6);
+        let largest = codec::decode(&bytes, None).unwrap();
+        assert_eq!(largest.dimensions(), (256, 256));
+        assert_eq!(largest.get_pixel(128, 128), &image::Rgba([0, 0, 255, 255]));
+
+        let response = invoke(
+            "convert",
+            serde_json::json!({"input": {"base64": STANDARD.encode(svg)}, "format": "png", "svgWidth": 300}),
+        )
+        .unwrap();
+        let png = STANDARD.decode(response["base64"].as_str().unwrap()).unwrap();
+        assert_eq!(codec::decode(&png, None).unwrap().dimensions(), (300, 150));
+    }
+
+    #[test]
+    fn cli_picks_up_svg_files_in_directories() {
+        let directory = TempDir::new("svgdir");
+        std::fs::write(
+            directory.0.join("logo.svg"),
+            r#"<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"/>"#,
+        )
+        .unwrap();
+        let options = ConvertOptions {
+            ico_all_sizes: true,
+            ..ConvertOptions::default()
+        };
+        let written = convert_paths(std::slice::from_ref(&directory.0), ImageFileFormat::Ico, None, &options).unwrap();
+        assert_eq!(written, [directory.0.join("logo.ico")]);
     }
 }

@@ -1,0 +1,2 @@
+<!DOCTYPE html><html><head><title>Demo page</title><style>body{margin:0}</style></head><body><div class="a" id="b"><p>Hello <b>world</b> !</p><pre>  keep
+   this  </pre></div><script>var answer=3;console.log(answer)</script></body></html>

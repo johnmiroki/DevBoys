@@ -1,7 +1,21 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { writeText } from '@tauri-apps/plugin-clipboard-manager';
 import { errorMessage, invokeTool } from '../../api';
-import { Button, InfoBar, Label, NumberInput, Select, Setting, Stack, Switch, TextEditor, useToolSetting, type ToolPageProps } from '../../kit';
+import {
+  Button,
+  InfoBar,
+  Label,
+  NumberInput,
+  Select,
+  Setting,
+  Stack,
+  Switch,
+  TextEditor,
+  formatString,
+  useToolSetting,
+  type ToolPageProps,
+} from '../../kit';
 
 type UuidVersion = 'one' | 'four' | 'seven';
 
@@ -36,6 +50,18 @@ export default function UUIDGenerator({ toolId }: ToolPageProps) {
 
   useEffect(generate, [generate]);
 
+  const [copied, setCopied] = useState<string>();
+
+  const copyNew = useCallback(() => {
+    invokeTool<GenerateResponse>(toolId, 'generate', { version, hyphens, uppercase, count: 1 } satisfies GenerateRequest)
+      .then(async (response) => {
+        await writeText(response.output);
+        setCopied(response.output);
+        setError(undefined);
+      })
+      .catch((reason: unknown) => setError(errorMessage(reason)));
+  }, [toolId, version, hyphens, uppercase]);
+
   return (
     <Stack gap={16} style={{ height: '100%' }}>
       <Stack gap={4}>
@@ -60,6 +86,12 @@ export default function UUIDGenerator({ toolId }: ToolPageProps) {
         <Setting glyph={'\uF57D'} title={t('GenerateCount')} description={t('GenerateCountDescription')}>
           <NumberInput value={count} onChange={(value) => setCount(Math.trunc(value))} min={1} max={10000} ariaLabel={t('GenerateCount')} />
         </Setting>
+      </Stack>
+      <Stack horizontal gap={8} align="center">
+        <Button accent glyph={'\uF32B'} onClick={copyNew}>
+          {t('CopyNewUuid')}
+        </Button>
+        {copied && <Label variant="caption">{formatString(t('CopiedUuid'), copied)}</Label>}
       </Stack>
       {error && <InfoBar severity="error" message={error} />}
       <div className="fill">

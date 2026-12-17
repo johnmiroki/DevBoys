@@ -1091,3 +1091,31 @@ h3 {
     flex-direction: column;
   }
 }
+
+.code-snippet {
+  margin: 0 16px 12px 96px;
+  padding: 8px 10px;
+  overflow-x: auto;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 12px;
+  white-space: pre;
+  user-select: text;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.mcp-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.mcp-banner-text {
+  flex: 1;
+}
