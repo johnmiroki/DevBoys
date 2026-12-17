@@ -65,3 +65,7 @@
 #*.PDF   diff=astextplain
 #*.rtf   diff=astextplain
 #*.RTF   diff=astextplain
+
+# DevBoys test data is compared byte for byte, line endings included
+rust/**/tests/data/** -text
+rust/**/testdata/** -text

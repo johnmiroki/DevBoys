@@ -1,0 +1,14 @@
+{
+ "AccessibleName": "Інструмент імітації колірної сліпоти",
+ "Description": "Імітація колірної сліпоти на картинці або знімку екрана",
+ "DeuteranopiaSimulation": "Імітація девтеранопії",
+ "InputOptionDescription": "Шлях до файлу зображення для перетворення",
+ "LongDisplayTitle": "Імітатор колірної сліпоти",
+ "OriginalPicture": "Оригінал",
+ "OutputDirectoryOptionDescription": "Каталог, де результат повинен зберігатися. За замовчуванням, використовуйте каталог вхідного файлу",
+ "ProtanopiaSimulation": "Імітація протанопії",
+ "SearchKeywords": "Тританопія Протанопія Дейтеранопіа Дальтон Дальтонізм Дальтонік",
+ "ShortDisplayTitle": "Імітатор колірної сліпоти",
+ "SilentOptionDescription": "Приховує прогрес операції хешування",
+ "TritanopiaSimulation": "Імітація тританопії"
+}

@@ -1,0 +1,17 @@
+/home/dev/app/t.js:1
+function inner() { throw new Error('boom'); }
+                   ^
+
+Error: boom
+    at inner (/home/dev/app/t.js:1:26)
+    at outer (/home/dev/app/t.js:2:20)
+    at /home/dev/app/t.js:3:15
+    at Array.map (<anonymous>)
+    at Object.<anonymous> (/home/dev/app/t.js:3:5)
+    at Module._compile (node:internal/modules/cjs/loader:1968:14)
+    at Object..js (node:internal/modules/cjs/loader:2108:10)
+    at Module.load (node:internal/modules/cjs/loader:1690:32)
+    at Module._load (node:internal/modules/cjs/loader:1480:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+
+Node.js v26.15.0

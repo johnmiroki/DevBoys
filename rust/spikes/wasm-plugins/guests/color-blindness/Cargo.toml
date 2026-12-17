@@ -1,0 +1,18 @@
+[package]
+name = "color-blindness-plugin"
+version = "0.1.0"
+edition = "2024"
+publish = false
+build = "../build-strings.rs"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+tools-graphic = { path = "../../../../crates/tools-graphic" }
+devtoys-api = { path = "../../../../crates/devtoys-api" }
+base64.workspace = true
+image.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+wit-bindgen.workspace = true

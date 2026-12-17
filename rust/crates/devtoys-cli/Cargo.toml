@@ -1,0 +1,27 @@
+[package]
+name = "devtoys-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "devboys"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+devtoys-api.workspace = true
+devtoys-core.workspace = true
+serde_json.workspace = true
+tempfile = "3"
+clap.workspace = true
+tools-converters.workspace = true
+tools-encoders-decoders.workspace = true
+tools-formatters.workspace = true
+tools-generators.workspace = true
+tools-graphic.workspace = true
+tools-testers.workspace = true
+tools-text.workspace = true

@@ -1,0 +1,21 @@
+[workspace]
+resolver = "3"
+members = [
+    "feasibility/*",
+    "guests/*",
+    "host",
+]
+# Guests only build for wasm32-wasip2 (see build-plugins.sh); a plain `cargo test` covers the host.
+default-members = ["host"]
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+wit-bindgen = "0.64"
+base64 = "0.22"
+image = { version = "0.25", default-features = false, features = ["bmp", "jpeg", "png", "pnm", "tga", "tiff", "webp"] }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

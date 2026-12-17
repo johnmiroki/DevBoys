@@ -1,0 +1,20 @@
+[package]
+name = "tools-graphic"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+devtoys-api.workspace = true
+anyhow.workspace = true
+clap.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+base64.workspace = true
+image = { version = "0.25", default-features = false, features = ["bmp", "ico", "jpeg", "png", "pnm", "tga", "tiff", "webp"] }
+resvg = { version = "0.51", default-features = false, features = ["svgz", "text", "system-fonts", "memmap-fonts", "raster-images"] }
+icns = { version = "0.5", default-features = false, features = ["pngio"] }
+zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
+
+[dev-dependencies]
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }

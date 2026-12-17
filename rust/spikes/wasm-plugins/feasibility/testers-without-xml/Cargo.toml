@@ -1,0 +1,15 @@
+# A copy of tools-testers without xml_tester, the only module that needs libxml2.
+[package]
+name = "feasibility-testers-without-xml"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+devtoys-api = { path = "../../../../crates/devtoys-api" }
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+fancy-regex = "0.21"
+serde_json_path = "0.7"

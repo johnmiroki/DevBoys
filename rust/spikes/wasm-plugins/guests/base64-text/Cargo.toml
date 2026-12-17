@@ -1,0 +1,15 @@
+[package]
+name = "base64-text-plugin"
+version = "0.1.0"
+edition = "2024"
+publish = false
+build = "../build-strings.rs"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+tools-encoders-decoders = { path = "../../../../crates/tools-encoders-decoders" }
+devtoys-api = { path = "../../../../crates/devtoys-api" }
+serde_json.workspace = true
+wit-bindgen.workspace = true

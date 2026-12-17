@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "fields": {
+    "conversion": { "default": "encode", "persist": "conversionMode" },
+    "encoding": { "default": "utf8", "persist": "encoder" },
+    "multiline": { "default": false, "persist": "multilineMode" },
+    "input": { "default": "" }
+  },
+  "operations": {
+    "convert": {
+      "request": { "input": "$input", "conversion": "$conversion", "encoding": "$encoding", "multiline": "$multiline" },
+      "trigger": "change",
+      "debounceMs": 100
+    }
+  },
+  "incoming": {
+    "Base64Text": { "conversion": "decode", "input": "$incoming.data" },
+    "Text": { "conversion": "encode", "input": "$incoming.data" }
+  },
+  "root": {
+    "type": "stack",
+    "children": [
+      { "type": "label", "text": "ConfigurationTitle" },
+      {
+        "type": "settingGroup",
+        "icon": "Conversion",
+        "title": "ConversionTitle",
+        "description": "ConversionDescription",
+        "control": {
+          "type": "switch",
+          "field": "conversion",
+          "on": { "value": "encode", "text": "ConversionEncode" },
+          "off": { "value": "decode", "text": "ConversionDecode" },
+          "onChange": [
+            {
+              "set": { "input": "$convert.response.output" },
+              "unless": { "eq": ["$convert.response.output", "InvalidBase64"] }
+            }
+          ]
+        },
+        "children": [
+          {
+            "type": "setting",
+            "title": "EncodingTitle",
+            "description": "EncodingDescription",
+            "control": {
+              "type": "select",
+              "field": "encoding",
+              "options": [
+                { "value": "utf8", "text": "Utf8" },
+                { "value": "ascii", "text": "Ascii" }
+              ]
+            }
+          },
+          {
+            "type": "setting",
+            "title": "MultilineTitle",
+            "description": "MultilineOptionDescription",
+            "control": {
+              "type": "switch",
+              "field": "multiline",
+              "on": { "value": true },
+              "off": { "value": false }
+            }
+          }
+        ]
+      },
+      {
+        "type": "textEditor",
+        "title": "InputTitle",
+        "field": "input",
+        "wrap": { "if": { "eq": ["$conversion", "encode"] }, "then": "auto", "else": "always" },
+        "fill": true
+      },
+      {
+        "type": "textEditor",
+        "title": "OutputTitle",
+        "value": "$convert.response.output",
+        "translateValues": ["InvalidBase64"],
+        "wrap": { "if": { "eq": ["$conversion", "encode"] }, "then": "always", "else": "auto" },
+        "fill": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,14 @@
+{
+ "AccessibleName": "Színvakság szimuláló eszköz",
+ "Description": "Színvakság szimulációja egy képen vagy képernyőképen",
+ "DeuteranopiaSimulation": "Deuteroanópia szimuláció",
+ "InputOptionDescription": "Feldolgozásra kerülő kép elérési útvonala",
+ "LongDisplayTitle": "Színvakság szimuláló eszköz",
+ "OriginalPicture": "Eredeti",
+ "OutputDirectoryOptionDescription": "Mappa ahová az eredmény kerül. Ez alapértelmezetten az eredeti fájl mappája",
+ "ProtanopiaSimulation": "Protanopia szimuláció",
+ "SearchKeywords": "Tritanopia Protanopia Deuteranopia Dalton Daltonizmus Daltonista",
+ "ShortDisplayTitle": "Színvakság szimuláló eszköz",
+ "SilentOptionDescription": "Elrejti a hashelési művelet haladását",
+ "TritanopiaSimulation": "Tritanopia szimuláció"
+}

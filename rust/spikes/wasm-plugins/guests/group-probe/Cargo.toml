@@ -1,0 +1,21 @@
+# Every tool that compiles to wasm32-wasip2 in one component, to check that the group crates run, not only build.
+[package]
+name = "group-probe-plugin"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+devtoys-api = { path = "../../../../crates/devtoys-api" }
+tools-converters = { path = "../../../../crates/tools-converters" }
+tools-encoders-decoders = { path = "../../../../crates/tools-encoders-decoders" }
+tools-formatters = { path = "../../../../crates/tools-formatters" }
+tools-generators = { path = "../../../../crates/tools-generators" }
+tools-graphic = { path = "../../../../crates/tools-graphic" }
+tools-text = { path = "../../../../crates/tools-text" }
+feasibility-testers-without-xml = { path = "../../feasibility/testers-without-xml" }
+serde_json.workspace = true
+wit-bindgen.workspace = true

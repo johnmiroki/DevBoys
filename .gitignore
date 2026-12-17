@@ -205,6 +205,7 @@ ClientBin/
 *.dbproj.schemaview
 *.jfm
 *.pfx
+!rust/crates/tools-encoders-decoders/tests/data/CertificateDecoder/*.pfx
 *.publishsettings
 orleans.codegen.cs
 

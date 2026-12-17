@@ -1,0 +1,166 @@
+package devboys:plugin@0.1.0;
+
+/// Files the user granted to the plugin. This is the only way a plugin sees a file: the guest gets
+/// no WASI preopens, so `std::fs` fails inside it. A WASI preopen is a directory, so preopening a
+/// picked file would expose its siblings; a handle exposes exactly one file and supports range
+/// reads, which the hash tool needs for multi-gigabyte inputs.
+interface files {
+    resource input-file {
+        /// File name without its directory, for format sniffing and output naming.
+        name: func() -> string;
+        size: func() -> u64;
+        read: func(offset: u64, length: u32) -> result<list<u8>, string>;
+    }
+}
+
+interface tool {
+    use files.{input-file};
+
+    record icon {
+        /// "DevToys-Tools-Icons" or "FluentSystemIcons"; a plugin cannot ship fonts in this version.
+        font: string,
+        glyph: string,
+    }
+
+    /// Mirrors `devtoys_api::ToolInfo`. The host caches it at install time (keyed by the component's
+    /// hash) so drawing the navigation does not compile every plugin.
+    record tool-info {
+        id: string,
+        group: string,
+        icon: icon,
+        /// i18n namespace holding ShortDisplayTitle, LongDisplayTitle, Description, SearchKeywords.
+        strings: string,
+        accepted-data-types: list<string>,
+    }
+
+    variant tool-error {
+        unknown-operation(string),
+        invalid-payload(string),
+        failed(string),
+    }
+
+    info: func() -> tool-info;
+
+    /// The plugin's strings for one locale as a JSON object, or none so the host falls back to "en".
+    strings: func(locale: string) -> option<string>;
+
+    /// The declarative view as JSON, defined by host/src/view.rs. JSON rather than WIT types because WIT has
+    /// no recursive types: a control tree would have to be flattened into an index-linked list.
+    view: func() -> string;
+
+    /// A GUI operation: the same contract as `ToolEntry::invoke`. `files` holds the handles the payload
+    /// refers to as `{ "file": <index> }`.
+    invoke: func(op: string, payload: string, files: list<input-file>) -> result<string, tool-error>;
+
+    /// What the host needs to build a clap command at runtime.
+    variant option-type {
+        flag,
+        text,
+        integer,
+        choice(list<string>),
+        /// DevToys' `--input`: literal text, a file path whose contents are used, or "-" for stdin.
+        /// The host resolves it and passes text, so the plugin never sees the path.
+        text-or-file,
+        /// The host opens the path and passes a handle.
+        input-file,
+        /// The host writes the plugin's single output there, or to stdout when absent.
+        output-file,
+        /// The host writes each named output of the plugin under that directory.
+        output-directory,
+    }
+
+    record cli-option {
+        long: string,
+        short: option<char>,
+        /// Key in the plugin's strings.
+        help: string,
+        kind: option-type,
+        default-value: option<string>,
+        required: bool,
+        multiple: bool,
+    }
+
+    record cli-command {
+        name: string,
+        aliases: list<string>,
+        /// Key in the plugin's strings.
+        about: string,
+        options: list<cli-option>,
+    }
+
+    record cli-output {
+        /// A file name relative to the output directory, or none for the single output.
+        name: option<string>,
+        bytes: list<u8>,
+    }
+
+    record cli-result {
+        exit-code: s32,
+        stdout: string,
+        stderr: string,
+        outputs: list<cli-output>,
+    }
+
+    cli-commands: func() -> list<cli-command>;
+
+    /// `args` is a JSON object of option long names to parsed values, with `input-file` values as
+    /// `{ "file": <index> }` into `files`. CLI behaviour differs from the GUI operations (strict
+    /// validation, exit code -1), so it is its own export rather than a mapping onto `invoke`.
+    run-cli: func(command: string, args: string, files: list<input-file>) -> cli-result;
+
+    /// A smart-detection data type the plugin contributes, below an existing `base` type such as "Text".
+    /// Names are global: the host must reject a plugin whose data type is already owned by another.
+    record detector {
+        data-type: string,
+        base: option<string>,
+        /// A regex the host evaluates itself, so detection does not enter every plugin on every
+        /// clipboard change. When absent the host calls `detect`.
+        pattern: option<string>,
+    }
+
+    detectors: func() -> list<detector>;
+    detect: func(data-type: string, text: string) -> bool;
+}
+
+world tool-plugin {
+    import files;
+    export tool;
+}
+
+/// What the stateful tools of the spike's fit analysis would need on top of `tool`, kept out of
+/// `tool-plugin` and not implemented by the spike guests. A session holds plugin-side state for one
+/// open tool page; the host sends UI events and applies the returned patches to the rendered view.
+interface interactive {
+    use files.{input-file};
+
+    record ui-event {
+        /// Control id from the view.
+        control: string,
+        /// "changed", "clicked", "selection-changed", "item-removed", ...
+        kind: string,
+        /// JSON: the new value, the selection span, the item id.
+        value: string,
+    }
+
+    /// JSON patches against the view's field and property state, for example setting another field's
+    /// value, a control's visibility, highlight spans or the items of a list.
+    type view-patch = string;
+
+    /// A component instance runs one call at a time, so a cancel export could never run while `handle`
+    /// is busy. The host cancels by epoch interruption, which traps the call and discards the instance.
+    resource session {
+        constructor();
+        handle: func(event: ui-event, files: list<input-file>) -> list<view-patch>;
+    }
+}
+
+/// Host functions a long-running `handle` calls while it works, for per-item progress in lists.
+interface progress {
+    report: func(item: string, done: u64, total: u64);
+}
+
+world interactive-tool-plugin {
+    include tool-plugin;
+    import progress;
+    export interactive;
+}

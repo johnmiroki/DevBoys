@@ -1,0 +1,32 @@
+[package]
+name = "tools-generators"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+devtoys-api.workspace = true
+anyhow.workspace = true
+clap.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+hmac = "0.13"
+md-5 = "0.11"
+sha1 = "0.11"
+sha2 = "0.11"
+rand = "0.10"
+uuid = { version = "1", features = ["v1", "v4", "v7", "std"] }
+sha3 = "0.12"
+blake2 = "0.11"
+blake3 = { version = "1.8", default-features = false, features = ["std", "pure"] }
+crc = "3.4"
+base64.workspace = true
+bcrypt = { version = "0.19", default-features = false, features = ["std", "zeroize"] }
+argon2 = { version = "0.6", features = ["password-hash"] }
+scrypt = { version = "0.12", default-features = false, features = ["phc"] }
+pbkdf2 = { version = "0.13", features = ["phc", "sha2"] }
+rsa = "0.10"
+p256 = { version = "0.14", features = ["pkcs8", "pem", "ecdsa"] }
+p384 = { version = "0.14", features = ["pkcs8", "pem", "ecdsa"] }
+ed25519-dalek = { version = "3", features = ["pkcs8", "pem"] }
+x25519-dalek = { version = "3", features = ["static_secrets"] }

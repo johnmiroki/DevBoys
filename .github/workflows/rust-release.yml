@@ -1,0 +1,103 @@
+name: Release DevBoys
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to create or update (e.g. v2.0.0-preview.1)
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            target: aarch64-apple-darwin
+          - os: macos-latest
+            target: x86_64-apple-darwin
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+          - os: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+    runs-on: ${{ matrix.os }}
+    env:
+      # The Intel macOS build is cross-compiled on an Apple silicon runner; the SDK's libxml2 covers both.
+      PKG_CONFIG_ALLOW_CROSS: '1'
+      # Link libxml2 statically on Windows so the installer needs no extra DLL.
+      VCPKGRS_TRIPLET: x64-windows-static-md
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libxml2-dev
+
+      - name: Install libxml2 (Windows)
+        if: runner.os == 'Windows'
+        run: vcpkg install libxml2:x64-windows-static-md && echo "VCPKG_ROOT=$env:VCPKG_INSTALLATION_ROOT" >> $env:GITHUB_ENV
+        shell: pwsh
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+          key: ${{ matrix.target }}
+
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: rust/app/package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: rust/app/pnpm-lock.yaml
+
+      - name: Install frontend dependencies
+        working-directory: rust/app
+        run: pnpm install --frozen-lockfile
+
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: rust/app
+          tauriScript: pnpm tauri
+          args: --target ${{ matrix.target }}
+          tagName: ${{ inputs.tag || github.ref_name }}
+          releaseName: DevBoys ${{ inputs.tag || github.ref_name }}
+          releaseBody: |
+            Unofficial port of [DevToys](https://devtoys.app) to Rust and Tauri. See the README for what is ported and how it differs from DevToys.
+
+            The packages are not code-signed. macOS: right-click the app and choose Open the first time. Windows: SmartScreen may ask you to confirm.
+          releaseDraft: true
+          prerelease: true
+
+      # The release stays a draft, so a failure here blocks publishing. The x86_64 macOS build is cross-compiled on
+      # an Apple silicon runner and cannot run there.
+      - name: The packaged app answers as an MCP server
+        if: matrix.target != 'x86_64-apple-darwin'
+        shell: bash
+        run: |
+          app=rust/target/${{ matrix.target }}/release/devtoys-app
+          if [ -f "$app.exe" ]; then app="$app.exe"; fi
+          printf '%s\n' \
+            '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}' \
+            '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
+            '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"base64","arguments":{"input":"hello"}}}' \
+            | perl -e 'alarm 60; exec @ARGV' "$app" mcp | tee mcp-output.jsonl
+          grep -q '"serverInfo"' mcp-output.jsonl
+          grep -q '"smartDetection"' mcp-output.jsonl
+          grep -q 'aGVsbG8=' mcp-output.jsonl

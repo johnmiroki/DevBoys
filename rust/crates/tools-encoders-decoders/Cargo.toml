@@ -1,0 +1,37 @@
+[package]
+name = "tools-encoders-decoders"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+devtoys-api.workspace = true
+anyhow.workspace = true
+base64.workspace = true
+clap.workspace = true
+serde.workspace = true
+serde_json = { workspace = true, features = ["raw_value"] }
+aes = "0.9"
+aes-gcm = { version = "0.11", default-features = false, features = ["aes", "alloc"] }
+cbc = { version = "0.2", features = ["alloc"] }
+chrono = "0.4"
+ctr = "0.10"
+encoding_rs = "0.8"
+flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
+getrandom = "0.4"
+hmac = "0.13"
+image = { version = "0.25", default-features = false, features = ["bmp", "gif", "ico", "jpeg", "png", "pnm", "tga", "tiff", "webp"] }
+infer = { version = "0.22", default-features = false, features = ["std"] }
+pbkdf2 = { version = "0.13", default-features = false, features = ["hmac"] }
+p12-keystore = "0.4"
+p256 = { version = "0.14", features = ["ecdsa", "pem", "pkcs8"] }
+p384 = { version = "0.14", features = ["ecdsa", "pem", "pkcs8"] }
+p521 = { version = "0.14", features = ["ecdsa", "pem", "pkcs8"] }
+qrcode = { version = "0.15", default-features = false }
+rqrr = "0.11"
+rsa = { version = "0.10", features = ["pkcs1v15"] }
+sha1 = "0.11"
+sha2 = "0.11"
+unicode-general-category = "1.1"
+unicode_names2 = "4"
+x509-parser = "0.18"

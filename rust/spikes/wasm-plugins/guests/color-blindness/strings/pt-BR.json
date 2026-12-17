@@ -1,0 +1,14 @@
+{
+ "AccessibleName": "Ferramenta Simulador de Daltonismo",
+ "Description": "Simular daltonismo em uma imagem ou captura de tela",
+ "DeuteranopiaSimulation": "Simulação de deuteranopia",
+ "InputOptionDescription": "Caminho do arquivo de imagem para tratar",
+ "LongDisplayTitle": "Simulador de Daltonismo",
+ "OriginalPicture": "Original",
+ "OutputDirectoryOptionDescription": "Diretório onde o resultado deve ser salvo. Por padrão, usa o diretório do arquivo de entrada",
+ "ProtanopiaSimulation": "Simulação de protanopia",
+ "SearchKeywords": "Tritanopia Protanopia Deuteranopia Dalton Daltonismo Daltônico",
+ "ShortDisplayTitle": "Simulador de Daltonismo",
+ "SilentOptionDescription": "Oculta o progresso da operação de hash",
+ "TritanopiaSimulation": "Simulação de tritanopia"
+}

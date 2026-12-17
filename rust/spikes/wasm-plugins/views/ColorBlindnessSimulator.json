@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "fields": {
+    "input": { "default": null, "file": true }
+  },
+  "operations": {
+    "simulate": {
+      "request": { "input": "$input" },
+      "trigger": "change",
+      "when": { "present": "$input" }
+    }
+  },
+  "incoming": {
+    "Image": { "input": "$incoming.data" },
+    "StaticImageFile": { "input": "$incoming.data" }
+  },
+  "root": {
+    "type": "stack",
+    "fill": true,
+    "children": [
+      {
+        "type": "fileSelector",
+        "field": "input",
+        "extensions": ["bmp", "jpeg", "jpg", "pbm", "png", "tiff", "tga", "webp"],
+        "pasteImage": true
+      },
+      {
+        "type": "infoBar",
+        "severity": "error",
+        "message": "$simulate.error",
+        "visible": { "present": "$simulate.error" }
+      },
+      {
+        "type": "progress",
+        "visible": { "eq": ["$simulate.busy", true] },
+        "onCancel": [{ "set": { "input": null } }]
+      },
+      {
+        "type": "grid",
+        "columns": 2,
+        "visible": { "present": "$simulate.response" },
+        "children": [
+          { "type": "imageViewer", "title": "OriginalPicture", "value": "$simulate.response.original", "fileName": "${input.stem:image}.png" },
+          { "type": "imageViewer", "title": "ProtanopiaSimulation", "value": "$simulate.response.protanopia", "fileName": "${input.stem:image}-protanopia.png" },
+          { "type": "imageViewer", "title": "TritanopiaSimulation", "value": "$simulate.response.tritanopia", "fileName": "${input.stem:image}-tritanopia.png" },
+          { "type": "imageViewer", "title": "DeuteranopiaSimulation", "value": "$simulate.response.deuteranopia", "fileName": "${input.stem:image}-deuteranopia.png" }
+        ]
+      }
+    ]
+  }
+}

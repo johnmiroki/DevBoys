@@ -1,0 +1,14 @@
+{
+ "AccessibleName": "Alat simulasi buta warna",
+ "Description": "Simulasi buta warna pada gambar atau atau tangkapan layar",
+ "DeuteranopiaSimulation": "Simulasi Deuteranopia",
+ "InputOptionDescription": "Image file path to treat",
+ "LongDisplayTitle": "Simulasi Buta Warna",
+ "OriginalPicture": "Original",
+ "OutputDirectoryOptionDescription": "Directory where the result should be persisted. By default, use input file's directory",
+ "ProtanopiaSimulation": "Simulasi Protanopia",
+ "SearchKeywords": "Tritanopia Protanopia Deuteranopia Dalton Daltonism Daltonist",
+ "ShortDisplayTitle": "Simulasi Buta Warna",
+ "SilentOptionDescription": "Hides the progress of the hashing operation",
+ "TritanopiaSimulation": "Simulasi Tritanopia"
+}

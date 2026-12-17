@@ -1,0 +1,14 @@
+{
+ "AccessibleName": "Инструмент Симуляции Цветовой Слепоты",
+ "Description": "Симуляция цветовой слепоты на картинке или скриншоте",
+ "DeuteranopiaSimulation": "Дейтеранопия",
+ "InputOptionDescription": "Путь к файлу для обработки",
+ "LongDisplayTitle": "Симуляция Цветовой Слепоты",
+ "OriginalPicture": "Оригинал",
+ "OutputDirectoryOptionDescription": "Каталог, в котором должен сохраняться результат. По умолчанию, используйте каталог входных файлов",
+ "ProtanopiaSimulation": "Протанопия",
+ "SearchKeywords": "Тританопия Далтонист Протанопия Деутеранопия Далтон",
+ "ShortDisplayTitle": "Симуляция Цветовой Слепоты",
+ "SilentOptionDescription": "Скрывает прогресс операции по хэшированию",
+ "TritanopiaSimulation": "Тританопия"
+}

@@ -1,0 +1,14 @@
+{
+ "AccessibleName": "Strumento per simulazione di daltonismo",
+ "Description": "Simula daltonismo su un'immagine o uno screenshot",
+ "DeuteranopiaSimulation": "Simula deuteranopia",
+ "InputOptionDescription": "Percorso dell'immagine da trattare",
+ "LongDisplayTitle": "Simulatore daltonismo",
+ "OriginalPicture": "Originale",
+ "OutputDirectoryOptionDescription": "Cartella dove il risultato dovrebbe essere persistente. Come impostazione predefinita si utilizza la cartella del file di input",
+ "ProtanopiaSimulation": "Simulazione protanopia",
+ "SearchKeywords": "Tritanopia Protanopia Deuteranopia Daltonismo Daltonico",
+ "ShortDisplayTitle": "Simulatore daltonismo",
+ "SilentOptionDescription": "Nasconde il progresso dell'operazione di hashing",
+ "TritanopiaSimulation": "Simulazione tritanopia"
+}

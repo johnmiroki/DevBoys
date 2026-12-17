@@ -1,0 +1,14 @@
+{
+ "AccessibleName": "Renk Körlüğü Simülasyon aracı",
+ "Description": "Bir resim veya ekran görüntüsü üzerinde renk körlüğünü simüle et",
+ "DeuteranopiaSimulation": "Döteranopi (yeşil renk körlüğü) simülasyonu",
+ "InputOptionDescription": "İşlenecek resim dosyası yolu",
+ "LongDisplayTitle": "Renk Körlüğü Simülatörü",
+ "OriginalPicture": "Orijinal",
+ "OutputDirectoryOptionDescription": "Directory where the result should be persisted. By default, use input file's directory",
+ "ProtanopiaSimulation": "Pronatopi (kırmızı renk körlüğü) simülasyonu",
+ "SearchKeywords": "Tritanopia Protanopia Deuteranopia Dalton Daltonism Daltonist",
+ "ShortDisplayTitle": "Color Blindness Simulator",
+ "SilentOptionDescription": "Öz alma işleminin ilerlemesini gizler",
+ "TritanopiaSimulation": "Tritanopi (sarı-mavi renk körlüğü) simülasyonu"
+}

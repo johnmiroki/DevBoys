@@ -1,0 +1,5 @@
+/* main styles */
+body { margin : 0; font-family : "Segoe UI", Arial, sans-serif }
+a:hover > span , .nav li a{color:red;background:url( "img/a b.png" )}
+@media screen and (max-width: 600px) { .nav { display : none ; } }
+.x :is(.y) { width: calc(100% - 2px) !important; }

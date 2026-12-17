@@ -1,0 +1,9 @@
+System.InvalidOperationException: Could not load order ---> System.ArgumentNullException: Value cannot be null. (Parameter 'source')
+   at System.Linq.ThrowHelper.ThrowArgumentNullException(ExceptionArgument argument)
+   at System.Linq.Enumerable.First[TSource](IEnumerable`1 source)
+   at Shop.Orders.OrderService.Load(Int32 id) in C:\src\Shop\Orders\OrderService.cs:line 42
+   --- End of inner exception stack trace ---
+   at Shop.Orders.OrderService.Load(Int32 id) in C:\src\Shop\Orders\OrderService.cs:line 47
+   at Shop.Api.OrdersController.Get(Int32 id) in C:\src\Shop\Api\OrdersController.cs:line 19
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ActionMethodExecutor.SyncObjectResultExecutor.Execute(IActionResultTypeMapper mapper, ObjectMethodExecutor executor, Object controller, Object[] arguments)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.InvokeActionMethodAsync()
