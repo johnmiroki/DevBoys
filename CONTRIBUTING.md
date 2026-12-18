@@ -24,5 +24,5 @@ cd app && pnpm install && pnpm test && pnpm tauri dev
 
 - Every command and option of a new tool becomes an MCP tool automatically; describe its arguments clearly in the clap help.
 - Test results against an outside reference (a standard's test vectors, or the output of an established tool), not only against values the code itself produced.
-- Put user-facing strings in `rust/app/src/locales/en.json`.
+- Put user-facing strings in `rust/app/src/locales/en.json` and add a translation of each to every other file in that folder. The tests fail when one is missing.
 - CI must pass on Windows, macOS and Linux.

@@ -113,8 +113,6 @@ export function SupportPage() {
   const links: [string, string][] = [
     [tSettings('UsefulLinksSourceCode'), repositoryUrl],
     [tSettings('UsefulLinksReportProblem'), `${repositoryUrl}/issues/new`],
-    [tSettings('HelpTranslating'), 'https://crowdin.com/project/devtoys'],
-    ['DevToys', 'https://devtoys.app'],
   ];
   return (
     <div className="page">

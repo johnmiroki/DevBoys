@@ -181,6 +181,7 @@ export function Label({ children, style, variant }: { children: ReactNode; style
 export type Severity = 'informational' | 'success' | 'warning' | 'error';
 
 export function InfoBar({ severity, title, message, onClose }: { severity: Severity; title?: string; message?: ReactNode; onClose?: () => void }) {
+  const { t } = useTranslation('GlobalStrings');
   const glyph = { informational: Glyph.Info, success: Glyph.Success, warning: Glyph.Warning, error: Glyph.Error }[severity];
   return (
     <div className={`info-bar info-bar-${severity}`} role={severity === 'error' ? 'alert' : 'status'}>
@@ -189,7 +190,7 @@ export function InfoBar({ severity, title, message, onClose }: { severity: Sever
         {title && <strong>{title}</strong>}
         {message && <span>{message}</span>}
       </div>
-      {onClose && <IconButton glyph={Glyph.Dismiss} title="Close" onClick={onClose} />}
+      {onClose && <IconButton glyph={Glyph.Dismiss} title={t('Close')} onClick={onClose} />}
     </div>
   );
 }

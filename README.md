@@ -102,9 +102,7 @@ DevBoys adds 30 tools that DevToys users asked for in the [DevToys issue tracker
 - **Text:** JSON compare, Markup converter (Markdown, HTML, wikitext), ASCII and HTML entity reference
 - **New options:** Base64URL and UTF-16 / UTF-32 / Latin-1 text in Base64; SHA-3, BLAKE2b, BLAKE3 and CRC hashes; passphrases in the password generator; ICO output and SVG input in the image converter; SQL minifier; JSON tree view; next / previous difference in the text comparer; JSON string mode in Escape / unescape; smart detection of JWTs, cron expressions and IP addresses.
 
-The new tools are in English only for now. In other languages their text falls back to English.
-
-The UI is available in the 43 languages that the DevToys community translated on [Crowdin](https://crowdin.com/project/devtoys).
+The UI is available in 43 languages. The DevToys community translated the strings of the original tools; DevBoys translates the strings it adds itself. Those translations are machine-made, so corrections from native speakers are welcome as pull requests.
 
 ### Differences from DevToys
 

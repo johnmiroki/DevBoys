@@ -45,7 +45,7 @@ Each tool has a page at `app/src/tools/<Group>/<ToolId>.tsx`. Its default export
 
 ## Localization
 
-Strings come from the original `.resx` files, converted to `app/src/locales/<locale>.json` by `app/scripts/convert-resx.mjs`. Each resource file becomes one namespace named after the file, for example `Base64TextEncoderDecoder`.
+Strings live in `app/src/locales/<locale>.json`, one namespace per tool or page, for example `Base64TextEncoderDecoder`. `en.json` is the source. The strings of the original tools came from the DevToys `.resx` files and their community translations; DevBoys translates every string it adds into all 43 languages. `app/src/i18n.test.ts` fails when a locale lacks a string, changes its `{0}` placeholders, or names DevToys outside the credit.
 
 ## Build
 

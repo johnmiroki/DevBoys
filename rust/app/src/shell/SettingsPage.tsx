@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { availableLanguages } from '../i18n';
 import { Button, formatString, Glyph, Label, Select, Setting, Stack, Switch, TextEditor, TextInput } from '../kit';
-import { originalAuthors, originalProjectUrl, productName, repositoryUrl } from '../product';
+import { originalAuthorNames, productName, repositoryUrl } from '../product';
 import { useAppSetting, type EndOfLinePreference, type Theme } from '../settings';
 import { McpSetup } from './McpSetup';
 
@@ -125,9 +125,11 @@ export function SettingsPage({ version }: { version: string }) {
             </Button>
           </Stack>
         </Setting>
-        <Setting glyph={Glyph.SupportDevelopment} title={t('SpecialThanks')} description={originalAuthors}>
-          <Button onClick={() => void openUrl(originalProjectUrl)}>DevToys</Button>
-        </Setting>
+        <Setting
+          glyph={Glyph.SupportDevelopment}
+          title={t('SpecialThanks')}
+          description={formatString(t('OriginalAuthors'), ...originalAuthorNames)}
+        />
       </Stack>
     </div>
   );
