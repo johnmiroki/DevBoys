@@ -1,5 +1,5 @@
 name: Bug Report
-description: Report a bug encountered while using DevToys
+description: Report a bug encountered while using DevBoys
 labels: bug, untriaged
 body:
   - type: markdown
@@ -62,21 +62,22 @@ body:
   - type: dropdown
     id: app-kind
     attributes:
-      label: Affected DevToys kind
+      label: Affected part of DevBoys
       multiple: true
       description: Select all the platforms on which you encountered this issue.
       options:
-        - DevToys (app with GUI)
-        - DevToys CLI
+        - DevBoys app
+        - devboys command line
+        - MCP server
     validations:
       required: true
 
   - type: input
-    id: devtoys-version
+    id: devboys-version
     attributes:
-      label: DevToys Version
-      description: Which version of DevToys are you using? The version number can be found by going to DevToys' Settings > About
-      placeholder: "e.g. Version: 2.0.0.0 | X64; OS Version: 10.0.22000.282"
+      label: DevBoys version
+      description: Which version of DevBoys are you using? It is shown in Settings > About, or by `devboys --version`.
+      placeholder: "e.g. 2.0.2"
     validations:
       required: true
 
@@ -88,4 +89,4 @@ body:
 
         Tip: You can attach image(s) or log file(s) by clicking this area to highlight it and then dragging files in.
       placeholder: |
-        To upload the log, access it from Settings -> About -> Open log location. But if the app doesn't start, you can find it on your hard drive. See https://devtoys.app/doc/articles/sysadmin/logs.html
+        DevBoys writes no log file. If the app prints errors when you start it from a terminal, paste them here.

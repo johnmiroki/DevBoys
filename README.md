@@ -6,7 +6,7 @@
 </p>
 
 > [!NOTE]
-> DevBoys is an unofficial port of [DevToys](https://github.com/DevToys-app/DevToys), created by **Etienne Baudoux** and **Benjamin Titeux** together with the DevToys contributors, designers and translators. The DevToys project has not endorsed this port and is not affiliated with it. The app's design, its 30 tools, its smart detection and its translations are their work. For the official app, go to [devtoys.app](https://devtoys.app).
+> DevBoys is an unofficial port of DevToys, created by **Etienne Baudoux** and **Benjamin Titeux** together with the DevToys contributors, designers and translators. The DevToys project has not endorsed this port and is not affiliated with it. The app's design, its 30 tools, its smart detection and the community translations it started from are their work.
 
 ## Introduction
 
@@ -29,7 +29,7 @@ DevToys is one of the tools I reach for every day, and I wanted three things fro
 
 ## Approach
 
-1. **Port first, faithfully.** I rebuilt the 30 DevToys tools with the same pages, options, command line, smart detection and community translations before adding anything. The original's unit tests were ported where they exist. Where a behaviour still differs, it is kept as an ignored test that states the reason. Once the port was complete, I removed the .NET code; the original app remains in the [DevToys repository](https://github.com/DevToys-app/DevToys).
+1. **Port first, faithfully.** I rebuilt the 30 DevToys tools with the same pages, options, command line, smart detection and community translations before adding anything. The original's unit tests were ported where they exist. Where a behaviour still differs, it is kept as an ignored test that states the reason. Once the port was complete, I removed the .NET code; the original app remains in the DevToys repository.
 2. **Then build what users asked for.** I ranked the 50 most valuable requests in the DevToys issue tracker and built those that fit a local, offline app with permissively licensed dependencies: 30 new tools and new options on the original ones. Requests that need the network, a language model, a background service or code under a non-permissive licence (an HTTP client, a local LLM, a tray mode, HEIF and AVIF images, Flathub and NixOS packages and a few more) are left out for now.
 3. **One definition per tool.** The command line is the single definition of what a tool accepts. The MCP server builds each tool's schema from the command's options, so the app, the command line and the MCP tools cannot drift apart, and a test fails if a tool page has no command.
 4. **Test against outside references.** Tests compare results with sources that do not share this code's assumptions: RFC and NIST test vectors, OpenSSL, `ssh-keygen`, `htpasswd`, the TypeScript compiler, Python and `javac`. CI runs every test on Windows, macOS and Linux.
@@ -81,7 +81,7 @@ cat data.json | devboys JsonFormatter # or come from a pipe
 
 ## Tools
 
-The 30 tools of DevToys 2.0, ported from [DevToys.Tools](https://github.com/DevToys-app/DevToys.Tools):
+The 30 tools of DevToys 2.0, ported from DevToys.Tools:
 
 - **Converters:** Cron expression parser, Date, JSON <> Table, JSON <> YAML, Number base
 - **Encoders / Decoders:** Base64 image, Base64 text, Certificate, GZip, HTML, JWT, QR code, URL
@@ -91,7 +91,7 @@ The 30 tools of DevToys 2.0, ported from [DevToys.Tools](https://github.com/DevT
 - **Testers:** JSONPath, Regular expression, XML / XSD
 - **Text:** Analyzer & utilities, Escape / unescape, List comparer, Markdown preview, Text comparer
 
-DevBoys adds 30 tools that DevToys users asked for in the [DevToys issue tracker](https://github.com/DevToys-app/DevToys/issues), and new options on the original tools:
+DevBoys adds 30 tools that DevToys users asked for in the DevToys issue tracker, and new options on the original tools:
 
 - **Converters:** IP subnet / CIDR calculator, Byte size, Duration, Bit flags, chmod, Integer range, SemVer, Path (Windows, POSIX, WSL, file URI)
 - **Encoders / Decoders:** AES encrypt / decrypt, Base64 file, Text / bytes (hex, binary, decimal), Unicode inspector / escaper
@@ -102,9 +102,7 @@ DevBoys adds 30 tools that DevToys users asked for in the [DevToys issue tracker
 - **Text:** JSON compare, Markup converter (Markdown, HTML, wikitext), ASCII and HTML entity reference
 - **New options:** Base64URL and UTF-16 / UTF-32 / Latin-1 text in Base64; SHA-3, BLAKE2b, BLAKE3 and CRC hashes; passphrases in the password generator; ICO output and SVG input in the image converter; SQL minifier; JSON tree view; next / previous difference in the text comparer; JSON string mode in Escape / unescape; smart detection of JWTs, cron expressions and IP addresses.
 
-The new tools are in English only for now. In other languages their text falls back to English.
-
-The UI is available in the 43 languages that the DevToys community translated on [Crowdin](https://crowdin.com/project/devtoys).
+The UI is available in 43 languages. The DevToys community translated part of the original tools' strings; DevBoys translates the rest, and every string it adds, itself. Those translations are machine-made, so corrections from native speakers are welcome as pull requests.
 
 ### Differences from DevToys
 
@@ -115,7 +113,7 @@ The UI is available in the 43 languages that the DevToys community translated on
 
 ## Status
 
-All 30 DevToys tools are ported, with their pages, command line and smart detection, in the [`rust/`](rust) folder. DevBoys adds 30 new tools and the MCP server; [v2.0.0-preview.2](https://github.com/johnmiroki/DevBoys/releases/tag/v2.0.0-preview.2) is the first release with both. This is a preview. The .NET code has been removed from this repository; the original app remains in the [DevToys repository](https://github.com/DevToys-app/DevToys). See [`rust/README.md`](rust/README.md) for the architecture and build instructions.
+All 30 DevToys tools are ported, with their pages, command line and smart detection, in the [`rust/`](rust) folder. DevBoys adds 30 new tools and the MCP server; [v2.0.0-preview.2](https://github.com/johnmiroki/DevBoys/releases/tag/v2.0.0-preview.2) is the first release with both. This is a preview. The .NET code has been removed from this repository; the original app remains in the DevToys repository. See [`rust/README.md`](rust/README.md) for the architecture and build instructions.
 
 ## Download
 
@@ -136,18 +134,11 @@ You need Rust (stable), Node.js and pnpm, plus the [Tauri prerequisites](https:/
 
 All credit for DevToys goes to its authors and community.
 
-- **Creators:** Etienne Baudoux and Benjamin Titeux, the authors of [DevToys](https://github.com/DevToys-app/DevToys) and [DevToys.Tools](https://github.com/DevToys-app/DevToys.Tools).
-- **Code contributors:** everyone who contributed to DevToys:
-
-  <a href="https://github.com/DevToys-app/DevToys/graphs/contributors">
-    <img src="https://contrib.rocks/image?repo=DevToys-app/DevToys" />
-  </a>
-
+- **Creators:** Etienne Baudoux and Benjamin Titeux, the authors of DevToys and DevToys.Tools.
+- **Code contributors:** everyone who contributed to DevToys.
 - **Designers:** [Zee-Al-Eid](https://twitter.com/zeealeid) and [Jakub](https://github.com/AlurDesign).
 - **DevToysMac developer:** [ObuchiYuki](https://twitter.com/obuchi_yuki).
-- **Translators:** the DevToys translators on [Crowdin](https://crowdin.com/project/devtoys). Their strings are used as they are.
-
-If you find the tools useful, please support the original project at [devtoys.app](https://devtoys.app).
+- **Translators:** the DevToys community translators, whose translations DevBoys started from.
 
 ## License
 

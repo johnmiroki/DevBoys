@@ -65,7 +65,6 @@
   "SwitchOnDefaultText": "On"
  },
  "AppMenuBar": {
-  "Quit": "Quit DevToys",
   "Copy": "Copy",
   "Cut": "Cut",
   "Paste": "Paste",
@@ -259,15 +258,12 @@
   "SearchKeywords": "json stringify parse string literal quote"
  },
  "FirstStartDialog": {
-  "AppDescription": "DevToys is your go-to toolbox for developers, packed with a collection of free and open-source tools. Think of it as a Swiss Army knife tailored to tackle those pesky daily tasks that slow you down.\nHere’s what you need to know:",
-  "CheckForUpdate": "Check for updates when DevToys starts",
   "Continue": "Continue",
-  "OfflineFirstDescription": "DevToys operates with an offline-first mindset. We collect minimal anonymized data locally for troubleshooting purposes. We don’t upload logs to the internet. If you encounter a bug and choose to report it, we may ask you to share the logs with us. With your consent, we will connect to the internet to check for updates, ensuring you have access to the latest features and security enhancements.",
   "OfflineFirstTitle": "Offline First Philosophy",
-  "TrustButVerifyDescription": "The power of DevToys grows with extensions, adding more power to your toolbox. While we ensure the core app’s integrity, it is important to know that we have no control over what third-party extensions do with your computer and data. Therefore, we encourage you to practice caution when installing extensions. To monitor DevToys or any extension’s network activity, tools like Wireshark, Little Snitch, or Fiddler can be utilized to track incoming and outgoing connections.",
   "TrustButVerifyTitle": "Trust but Verify",
   "UnderstandAndAgree": "I understand and agree",
-  "Welcome": "Welcome to DevToys!"
+  "OfflineDescription": "DevBoys works offline. It collects no data and makes no network requests.",
+  "PortDescription": "DevBoys is an unofficial port of DevToys to Rust and Tauri. DevToys was created by {0}, {1} and the DevToys contributors."
  },
  "Formatters": {
   "AccessibleName": "Formatters",
@@ -284,7 +280,8 @@
   "Gigabytes": "GB",
   "Kilobytes": "KB",
   "Megabytes": "MB",
-  "Terabytes": "TB"
+  "Terabytes": "TB",
+  "Close": "Close"
  },
  "Graphic": {
   "AccessibleName": "Graphic",
@@ -664,10 +661,7 @@
   "SearchNoResultsFound": "No results found",
   "ToggleNavigation": "Toggle Navigation",
   "UpdateAvailable": "Update available",
-  "UpdateAvailableForExtension": "Update for extension(s) available",
-  "WindowTitle": "DevToys",
-  "WindowTitleInSystem": "{0} - DevToys",
-  "WindowTitleWithToolName": "DevToys - {0}"
+  "UpdateAvailableForExtension": "Update for extension(s) available"
  },
  "MarkdownPreview": {
   "AccessibleName": "Markdown preview tool",
@@ -844,7 +838,7 @@
   "CheatSheetHorizontalWhitespace": "Horizontal whitespace",
   "CheatSheetHorizontalWhitespaceDetails": "Matches any horizontal whitespace character (spaces, tabs).",
   "CheatSheetKeepOut": "Keep out",
-  "CheatSheetKeepOutDetails": "Keep text matched so far out of the returned match, essentially discarding the match up to this point.For example /o\\Kbar/ will match bar within the string foobar",
+  "CheatSheetKeepOutDetails": "Keep text matched so far out of the returned match, essentially discarding the match up to this point.\nFor example /o\\Kbar/ will match bar within the string foobar",
   "CheatSheetLazy": "Lazy",
   "CheatSheetLazyDetails": "Makes the preceding quantifier lazy, causing it to match as few characters as possible. By default, quantifiers are greedy, and will match as many characters as possible.\nThis behaviour is reversed by the ungreedy (U) flag/modifier.",
   "CheatSheetLineBreak": "Line break",
@@ -976,24 +970,19 @@
   "AppThemeDescription": "Select which app theme to display",
   "Behaviors": "Behaviors",
   "CheckForUpdate": "Check for update",
-  "CheckForUpdateDescription": "Automatically check for updates when DevToys starts",
   "CompactMode": "Compact spacing",
   "CompactModeDescription": "Decrease space between UI elements",
   "Dark": "Dark",
   "DefaultLanguage": "Same as the system",
-  "Description": "Customize DevToys look & feel",
-  "DevToysMac": "{0} for starting DevToysMac development",
   "Editing": "Editing",
   "EndOfLinePreference": "End Of Line character",
   "EndOfLinePreferenceAutomatic": "Same end of line as input (automatic)",
   "EndOfLinePreferenceCRLF": "Carriage Return and Line Feed (\\r\\n) (Windows)",
   "EndOfLinePreferenceLF": "Line Feed (\\n) (Unix)",
   "Font": "Font",
-  "HelpTranslating": "Help us translate DevToys!",
   "HighlightCurrentLine": "Highlight current line",
   "HighlightCurrentLineDescription": "Change the background color of the current line so it's more visible",
   "HighlightCurrentLineStateDescriptionWhenOn": "Highlight the current line",
-  "IconDesigner": "{0} for designing the app icon",
   "Language": "Language",
   "LanguageDescription": "The app needs to be restarted when selecting another language",
   "Light": "Light",
@@ -1035,7 +1024,8 @@
   "McpVsCodeDescription": "Add this to .vscode/mcp.json in a workspace, or run \"MCP: Open User Configuration\".",
   "McpBanner": "Use DevBoys from your AI assistant: every tool is available as an MCP server.",
   "McpSetUp": "Set up",
-  "McpTranslocated": "macOS is running DevBoys from a temporary copy, so this command will stop working. Move DevBoys to the Applications folder, open it from there, and copy the command again."
+  "McpTranslocated": "macOS is running DevBoys from a temporary copy, so this command will stop working. Move DevBoys to the Applications folder, open it from there, and copy the command again.",
+  "OriginalAuthors": "{0}, {1} and the DevToys contributors"
  },
  "SqlFormatter": {
   "AccessibleName": "SQL Formatter tool",
@@ -1072,8 +1062,7 @@
   "Minified": "Minified"
  },
  "SupportDevelopment": {
-  "AccessibleName": "Support the development of DevToys",
-  "Description": "See how you can help improving DevToys",
+  "Description": "See how you can help improve DevBoys",
   "ShortDisplayTitle": "Support the development"
  },
  "Testers": {
@@ -1200,8 +1189,7 @@
   "CopiedUuid": "Copied {0}"
  },
  "WhatsNewDialog": {
-  "Ok": "Ok",
-  "Title": "What's new in DevToys v{0}"
+  "Ok": "Ok"
  },
  "XmlFormatter": {
   "AccessibleName": "XML Formatter tool",

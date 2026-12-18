@@ -1,5 +1,5 @@
 name: Feature Request
-description: Suggest an idea for a new feature or tool in DevToys
+description: Suggest an idea for a new feature or tool in DevBoys
 labels: feature, untriaged
 body:
   - type: markdown
@@ -9,7 +9,7 @@ body:
 
   - type: textarea
     attributes:
-      label: What feature or new tool do you think should be added to DevToys?
+      label: What feature or new tool do you think should be added to DevBoys?
     validations:
       required: true
 
