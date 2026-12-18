@@ -263,7 +263,7 @@
   "TrustButVerifyTitle": "Trust but Verify",
   "UnderstandAndAgree": "I understand and agree",
   "OfflineDescription": "DevBoys works offline. It collects no data and makes no network requests.",
-  "PortDescription": "DevBoys is an unofficial port of DevToys to Rust and Tauri. DevToys was created by {0}."
+  "PortDescription": "DevBoys is an unofficial port of DevToys to Rust and Tauri. DevToys was created by {0}, {1} and the DevToys contributors."
  },
  "Formatters": {
   "AccessibleName": "Formatters",
