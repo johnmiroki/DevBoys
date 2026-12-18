@@ -84,7 +84,7 @@ jobs:
           tagName: ${{ inputs.tag || github.ref_name }}
           releaseName: DevBoys ${{ inputs.tag || github.ref_name }}
           releaseBody: |
-            Unofficial port of [DevToys](https://devtoys.app) to Rust and Tauri. See the README for what is ported and how it differs from DevToys.
+            Unofficial port of DevToys to Rust and Tauri. See the README for what is ported and how it differs from DevToys.
 
             The packages are not code-signed. macOS: right-click the app and choose Open the first time. Windows: SmartScreen may ask you to confirm.
           releaseDraft: true
