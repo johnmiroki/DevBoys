@@ -9,7 +9,6 @@
     "build": "tsc -b && vite build",
     "typecheck": "tsc -b",
     "tauri": "tauri",
-    "locales": "node scripts/convert-resx.mjs",
     "test": "vitest run",
     "dev:web": "cargo run -q -p devtoys-dev-server & vite"
   },

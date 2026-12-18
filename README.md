@@ -6,7 +6,7 @@
 </p>
 
 > [!NOTE]
-> DevBoys is an unofficial port of [DevToys](https://github.com/DevToys-app/DevToys), created by **Etienne Baudoux** and **Benjamin Titeux** together with the DevToys contributors, designers and translators. The DevToys project has not endorsed this port and is not affiliated with it. The app's design, its 30 tools, its smart detection and its translations are their work. For the official app, go to [devtoys.app](https://devtoys.app).
+> DevBoys is an unofficial port of [DevToys](https://github.com/DevToys-app/DevToys), created by **Etienne Baudoux** and **Benjamin Titeux** together with the DevToys contributors, designers and translators. The DevToys project has not endorsed this port and is not affiliated with it. The app's design, its 30 tools, its smart detection and the community translations it started from are their work. For the official app, go to [devtoys.app](https://devtoys.app).
 
 ## Introduction
 

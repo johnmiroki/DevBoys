@@ -37,6 +37,7 @@ const locales = Object.fromEntries(
 );
 const english = locales.en;
 const placeholders = (text: string) => [...text.matchAll(/\{(\d+)(?::[^}]*)?\}/g)].map((match) => match[1]).sort();
+const escapes = (text: string) => (text.match(/\\[nrt]/g) ?? []).sort();
 const creditKeys = new Set(['FirstStartDialog/PortDescription', 'Settings/OriginalAuthors']);
 
 describe.each(Object.keys(locales).filter((locale) => locale !== 'en'))('%s translations', (locale) => {
@@ -51,10 +52,15 @@ describe.each(Object.keys(locales).filter((locale) => locale !== 'en'))('%s tran
     expect(missing).toEqual([]);
   });
 
-  it('keep the placeholders of the English strings', () => {
+  it('keep the placeholders and escape sequences of the English strings', () => {
     const mismatched = Object.entries(english).flatMap(([namespace, keys]) =>
       Object.entries(keys)
-        .filter(([key, text]) => strings[namespace]?.[key] && placeholders(strings[namespace][key]).join() !== placeholders(text).join())
+        .filter(
+          ([key, text]) =>
+            strings[namespace]?.[key] &&
+            (placeholders(strings[namespace][key]).join() !== placeholders(text).join() ||
+              escapes(strings[namespace][key]).join() !== escapes(text).join()),
+        )
         .map(([key]) => `${namespace}/${key}`),
     );
     expect(mismatched).toEqual([]);

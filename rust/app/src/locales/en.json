@@ -838,7 +838,7 @@
   "CheatSheetHorizontalWhitespace": "Horizontal whitespace",
   "CheatSheetHorizontalWhitespaceDetails": "Matches any horizontal whitespace character (spaces, tabs).",
   "CheatSheetKeepOut": "Keep out",
-  "CheatSheetKeepOutDetails": "Keep text matched so far out of the returned match, essentially discarding the match up to this point.For example /o\\Kbar/ will match bar within the string foobar",
+  "CheatSheetKeepOutDetails": "Keep text matched so far out of the returned match, essentially discarding the match up to this point.\nFor example /o\\Kbar/ will match bar within the string foobar",
   "CheatSheetLazy": "Lazy",
   "CheatSheetLazyDetails": "Makes the preceding quantifier lazy, causing it to match as few characters as possible. By default, quantifiers are greedy, and will match as many characters as possible.\nThis behaviour is reversed by the ungreedy (U) flag/modifier.",
   "CheatSheetLineBreak": "Line break",

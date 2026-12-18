@@ -789,7 +789,7 @@
   "CheatSheetBell": "Klogh",
   "CheatSheetBellDetails": "Kevera nod BELL (kod nod 7).",
   "CheatSheetBranchResetGroup": "Bagas ater-settys fwysk",
-  "CheatSheetBranchResetGroupDetails": "Deskrifewgh bagasow alternativ a'n jeves an keth niveryow bagas.",
+  "CheatSheetBranchResetGroupDetails": "Deskrifewgh bagasow alternativ a'n jeves an keth niveryow bagas.\nRag ensampel, yn (?|(a)|(b)) an dhew vagas (a ha b) a vydh nivverys avel bagas #1.",
   "CheatSheetCaptureGroup": "Bagas kemeres",
   "CheatSheetCaptureGroupDetails": "Gorra sewyansow an bagas kemeres spesys. Rag ensampel, $3 a wrussa gorra an tressa bagas kemeres.\nUsy lies lytherenneth rag an nodweth ma:\n\n$1 \\1 \\{1}",
   "CheatSheetCapturingGroup": "Bagas kemeres",
